@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#163E30">
-<title>團體分站輸入｜奕晉體能檢測</title>
+<title>團體檢測輸入｜奕晉體能檢測</title>
 <!--
   團體分站輸入（v2，2026-11-22）
   一站一項（最多 3 項），名單一人一列往下填；每格自動存到「現場暫存」，斷網先存在手機。
@@ -82,7 +82,7 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 <body>
 <header class="top">
   <a href="index.html" id="back" aria-label="返回">‹</a>
-  <h1>團體分站輸入</h1>
+  <h1>團體檢測輸入</h1>
   <span class="sync ok" id="sync">已同步</span>
 </header>
 <nav class="tabs" role="tablist">
@@ -134,7 +134,10 @@ const STATIONS = [
   { id: 'dj', name: '單腿 DJ RSI', f: [['singleLegDJL', '左', 'RSI', [.2, 3.5]], ['singleLegDJR', '右', 'RSI', [.2, 3.5]]] },
   { id: 'rot', name: '藥球轉體拋擲', mb: true, f: [['rotationalThrowL', '左', 'm', [1, 18]], ['rotationalThrowR', '右', 'm', [1, 18]]] },
   { id: 'serve', name: '藥球發球拋擲', mb: true, f: [['servingThrow', '拋擲', 'm', [1, 18]]] },
-  { id: 'ift', name: '30-15 IFT', f: [['IFT30_15', 'IFT', 'km/h', [10, 28]]] },
+  { id: 'ift', name: '30-15 IFT', f: [['IFT30_15', 'IFT', 'km/h', [10, 28]], ['IFTmaxHR', '最大心率', 'bpm', [120, 230]], ['IFTHR1min', '1分鐘後', 'bpm', [50, 220]], ['IFTHR3min', '3分鐘後', 'bpm', [40, 200]]] },
+  { id: 's30', name: '30m 衝刺', f: [['sprint30m', '30m', '秒', [3.5, 7]]] },
+  { id: 'imtp', name: '等長中段拉 IMTP', note: '輸入 N，後台會自動除以體重', f: [['isoMidThighForce', 'IMTP', 'N', [300, 6000]]] },
+  { id: 'isoup', name: '上肢等長', f: [['isoUpperLimb', '上肢', 'N', [50, 3000]]] },
   { id: 'grip', name: '握力', f: [['gripStrength', '慣用手', 'kg', [10, 80]], ['gripStrengthNd', '非慣用', 'kg', [10, 80]]] },
   { id: 'hop', name: '10/5 Hop', f: [['hop10_5', 'RSI', '', [.5, 4]]] },
   { id: 'speed', name: '發球速度', f: [['serveSpeed', '球速', 'km/h', [60, 250]]] },
