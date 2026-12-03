@@ -148,10 +148,49 @@ body.mob footer{height:auto;flex-wrap:wrap;padding:12px 16px;gap:8px}
 body.mob .ds{flex-wrap:wrap;white-space:normal}
 body.mob .src{flex-basis:100%;order:3}
 body.mob{background:var(--bg)}
+
+/* 第 2 頁：這段時間的訓練（2026-12-03） */
+.sheet{flex-direction:column;align-items:center;gap:18px}
+.ctl{width:297mm;max-width:100%;background:#fff;border:2px solid #C9A227;border-radius:12px;padding:14px 16px;font:500 14px/1.5 -apple-system,"PingFang TC",sans-serif;color:#24352c;display:flex;flex-direction:column;gap:8px}
+.ctl b{font-size:16px;color:var(--green)}
+.ctl label{display:inline-flex;align-items:center;gap:6px;margin-right:14px;cursor:pointer}
+.ctl label.on{font-weight:800}
+.ctl input[type=checkbox]{width:20px;height:20px}
+.ctl textarea{width:100%;border:1.5px solid #d4ddd4;border-radius:10px;padding:10px;font:inherit;resize:vertical}
+.ctl .sv{display:flex;align-items:center;gap:12px}
+.ctl button{background:#163E30;color:#fff;border:0;border-radius:10px;padding:10px 22px;font:inherit;font-weight:800;cursor:pointer}
+.ctl button:disabled{opacity:.5}
+.ctl .hint{font-size:12.5px;color:#7a5a12;background:#FFF8DF;border-radius:8px;padding:6px 10px}
+.pg2{position:relative}
+.pg2.off{opacity:.45}
+.offtag{position:absolute;z-index:5;top:24mm;left:50%;transform:translateX(-50%);background:#7a5a12;color:#fff;font:700 14px -apple-system,"PingFang TC",sans-serif;padding:6px 14px;border-radius:999px}
+.pg2 .tt h1 em{font-style:normal}
+.m2{flex-direction:column;gap:3mm;padding:4mm 6mm}
+.tiles{display:flex;gap:3mm}
+.tile{flex:1;background:#fff;border-radius:3.5mm;padding:3mm 4mm;box-shadow:0 .4mm 1.6mm rgba(22,62,48,.12);display:flex;flex-direction:column}
+.tile small{font-size:11px;font-weight:700;color:var(--muted)}
+.tile b{font-size:30px;font-weight:900;color:var(--green);line-height:1.15}.tile u{text-decoration:none;font-size:13px;margin-left:1mm;color:var(--muted)}
+.cols2{flex:1;display:flex;gap:3mm;min-height:0}
+.c2{flex:1;display:flex;flex-direction:column;gap:3mm;min-width:0}
+.chips2{display:flex;flex-wrap:wrap;gap:2mm}.chips2 span{background:#EEF6DF;color:#2E5A16;font-weight:800;font-size:12.5px;border-radius:999px;padding:1.2mm 3.5mm}
+.lrow{display:flex;align-items:center;gap:3mm;padding:1.4mm 0;border-bottom:.3mm dashed #e3e8e3;font-size:12px}
+.lrow:last-child{border-bottom:0}
+.ln{width:34mm;font-weight:700}
+.lb{flex:1;position:relative;height:4mm;background:#EEF2EE;border-radius:2mm;overflow:hidden}
+.lb i{position:absolute;left:0;top:0;bottom:0;border-radius:2mm}.lb i.b{background:#9CC93A}.lb i.a{background:#5E8F6E;z-index:1;opacity:.85}
+.lv{width:40mm;text-align:right}.lv em{font-style:normal;color:#2f7d32;font-weight:800;margin-left:1mm}
+.lkr{padding:1.6mm 0;border-bottom:.3mm dashed #e3e8e3}.lkr:last-child{border-bottom:0}
+.lkr p{font-size:12px}.lkr small{display:block;font-size:10.5px;color:var(--muted);margin-top:.5mm}
+.nt2 .q{font-size:13px;line-height:1.6}
+.pg2 footer .src{font-size:10px;color:#dfeee2}
+body.mob .ctl{width:auto;margin:12px}
+body.mob .tiles,body.mob .cols2{flex-direction:column}
+body.mob .ln{width:auto;flex:1}body.mob .lb{display:none}
 @media print{
   html,body{background:#fff}
   .pg{width:297mm!important;height:210mm!important}
-  .bar,.state{display:none!important}
+  .bar,.state,.ctl,.pg2.off{display:none!important}
+  .pg+.pg{break-before:page}
   .sheet{padding:0}
   .pg{box-shadow:none}
 }
@@ -315,8 +354,47 @@ const T = {
     amendLine: l => `補測：${l}。`
   }
 };
+
+// 2026-12-03 報告第 2 頁：這段時間的訓練（給家長）＋教練設定面板
+Object.assign(T['zh-Hant'], {
+  trTitle: '這段時間的訓練', trSub: (a, b) => a ? `${a} 檢測之後 → ${b} 檢測` : `${b} 檢測前 3 個月`, trSince: (d) => `（訓練紀錄從 ${d} 開始）`,
+  trSess: '上了體能課', trSessU: '堂', trWeek: '平均每週', trWeekU: '堂', trPr: '破自己的紀錄', trPrU: '次',
+  trFocus: '練了哪些能力', trFocusN: (c, n) => `${c} ${n} 堂`,
+  trLifts: '力量的成長', trLiftsSub: '同一個動作，這段期間第一次 → 最近一次', trLiftsNone: '這段期間還沒有可以比較的重量紀錄。',
+  trLinks: '檢測進步，跟練了什麼有關', trLinksSub: '只列這次比上次進步的項目',
+  trLinkLine: (l, a, b, u, fast, d) => `<b>${l}</b>：${a} → ${b} ${u}（${fast ? '快了' : '多了'} ${d} ${u}）`,
+  trRel: rs => rs.length ? '這段時間 ' + rs.map(r => `${r.n} 堂練到${r.cat}`).join('、') : '',
+  trLinksNone: '這次的進步項目，會在下次檢測後一起對照。',
+  trNote: '教練想對您說', trNoteBy: n => `— ${n} 教練`,
+  trNone: '這段期間還沒有體能訓練紀錄。', trFoot: '資料來自奕晉體能部的訓練紀錄（每堂課教練現場記錄）。完整的檢測結果請看第 1 頁。',
+  cat: { '力量': '力量', '爆發': '爆發', '速度': '速度', '心肺': '心肺' },
+  ctlTitle: '第 2 頁：這段時間的訓練（給家長看）', ctlOn: '附在報告裡（下載 PDF、列印會多這一頁）',
+  ctlShow: { count: '上了幾堂', focus: '練了哪些能力', lifts: '力量的成長', prs: '破自己的紀錄', links: '檢測進步跟訓練的關係' },
+  ctlNote: '教練想對家長說（例：這三個月他每週都穩定來，深蹲從 30 公斤進步到 45 公斤，下一階段我們會加強…）',
+  ctlSave: '儲存設定', ctlSaved: (n, a) => `已儲存（${n}・${a}）`, ctlSaving: '儲存中…', ctlErr: '沒有存進去，請再按一次',
+  ctlHint: '不會給家長看：訓練量、RPE、請假缺席次數、退步的項目、受傷或不適的備註。', ctlOff: '目前沒有附在報告裡（家長看不到這頁）',
+  ctlNoBackend: ''
+});
+Object.assign(T.en, {
+  trTitle: 'Training Journey', trSub: (a, b) => a ? `Since the ${a} test → ${b} test` : `3 months before the ${b} test`, trSince: (d) => ` (training log starts ${d})`,
+  trSess: 'Fitness sessions', trSessU: '', trWeek: 'Per week', trWeekU: '', trPr: 'Personal bests', trPrU: '',
+  trFocus: 'What we trained', trFocusN: (c, n) => `${c} · ${n}`,
+  trLifts: 'Strength progress', trLiftsSub: 'Same exercise: first session → latest session', trLiftsNone: 'No comparable lifting records in this period yet.',
+  trLinks: 'Test gains and the training behind them', trLinksSub: 'Only items that improved since the last test',
+  trLinkLine: (l, a, b, u, fast, d) => `<b>${l}</b>: ${a} → ${b} ${u} (${d} ${u} ${fast ? 'faster' : 'more'})`,
+  trRel: rs => rs.length ? rs.map(r => `${r.n} sessions with ${r.cat.toLowerCase()} work`).join(', ') : '',
+  trLinksNone: 'Improvements will be linked to training after the next test.',
+  trNote: 'A note from the coach', trNoteBy: n => `— Coach ${n}`,
+  trNone: 'No fitness training recorded in this period yet.', trFoot: 'Source: Yijin fitness department training logs (recorded by coaches during each session). Full test results are on page 1.',
+  cat: { '力量': 'Strength', '爆發': 'Power', '速度': 'Speed', '心肺': 'Conditioning' },
+  ctlTitle: 'Page 2: Training journey (for parents)', ctlOn: 'Include in the report (adds this page to PDF / print)',
+  ctlShow: { count: 'Sessions', focus: 'What we trained', lifts: 'Strength progress', prs: 'Personal bests', links: 'Test gains vs training' },
+  ctlNote: 'Note to parents', ctlSave: 'Save', ctlSaved: (n, a) => `Saved (${n} · ${a})`, ctlSaving: 'Saving…', ctlErr: 'Not saved, please try again',
+  ctlHint: 'Never shown to parents: training load, RPE, absences, declines, injury notes.', ctlOff: 'Not included in the report right now',
+  ctlNoBackend: ''
+});
 // 簡體：由繁體逐字轉（只轉報告用到的字），避免維護兩份
-const S2PAIRS = '準准 條条 員员 補补 於于 來来 個个 側侧 傷伤 僅仅 優优 兩两 別别 動动 勢势 區区 參参 單单 國国 報报 夠够 學学 對对 幹干 庫库 彈弹 彎弯 後后 復复 慣惯 應应 拋抛 撐撑 擊击 擲掷 擺摆 時时 晉晋 標标 檢检 歲岁 沒没 況况 測测 獻献 現现 發发 盤盘 確确 積积 穩稳 節节 約约 組组 統统 網网 緊紧 練练 縱纵 績绩 繼继 續续 腳脚 與与 藥药 衝冲 裡里 複复 見见 記记 設设 評评 試试 話话 認认 請请 讀读 變变 資资 賽赛 蹤踪 躍跃 軀躯 較较 載载 轉转 這这 連连 週周 進进 過过 遠远 選选 還还 邊边 錄录 長长 門门 開开 間间 關关 際际 雙双 離离 項项 預预 領领 顏颜 顯显 體体 髖髋 麼么 點点 齡龄';
+const S2PAIRS = '準准 條条 員员 補补 於于 來来 個个 側侧 傷伤 僅仅 優优 兩两 別别 動动 勢势 區区 參参 單单 國国 報报 夠够 學学 對对 幹干 庫库 彈弹 彎弯 後后 復复 慣惯 應应 拋抛 撐撑 擊击 擲掷 擺摆 時时 晉晋 標标 檢检 歲岁 沒没 況况 測测 獻献 現现 發发 盤盘 確确 積积 穩稳 節节 約约 組组 統统 網网 緊紧 練练 縱纵 績绩 繼继 續续 腳脚 與与 藥药 衝冲 裡里 複复 見见 記记 設设 評评 試试 話话 認认 請请 讀读 變变 資资 賽赛 蹤踪 躍跃 軀躯 較较 載载 轉转 這这 連连 週周 進进 過过 遠远 選选 還还 邊边 錄录 長长 門门 開开 間间 關关 際际 雙双 離离 項项 預预 領领 顏颜 顯显 體体 髖髋 麼么 點点 齡龄 們们 備备 儲储 場场 幾几 強强 從从 數数 會会 紀纪 結结 給给 訓训 說说 課课 適适 階阶 頁页';
 const S2MAP = {}; S2PAIRS.split(' ').forEach(p => { S2MAP[p[0]] = p[1]; });
 const toHans = s => typeof s === 'string' ? s.replace(/[一-鿿]/g, c => S2MAP[c] || c) : s;
 T['zh-Hans'] = (function () {
@@ -401,6 +479,7 @@ let lang = (function () {
   return 'en';
 })();
 let DATA = null;
+let TRS = null;   // 第 2 頁設定（教練在面板上改，按儲存才寫回後台）
 
 function token() {
   const h = new URLSearchParams(location.hash.slice(1)).get('tk');
@@ -456,6 +535,8 @@ async function load() {
   if (d.needLogin) return showLogin();
   if (d.error || !d.rec) return showState(d.error ? d.error : 'notFound');
   // 2026-12-03：抓同一位球員「上一次」的檢測，報告每項旁邊寫上次成績＋進步多少（抓不到就照舊）
+  const trP = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTraining', token: TK, testId }) })
+    .then(r => r.json()).then(x => (x && x.window ? x : null)).catch(() => null);   // 2026-12-03 第 2 頁（後台還沒裝就沒有）
   try {
     const cur = String(d.rec.testDate || '');
     const prev = (d.history || []).filter(h => h.testDate && h.testDate < cur).sort((a, b) => a.testDate < b.testDate ? 1 : -1)[0];
@@ -464,6 +545,8 @@ async function load() {
       if (pr2 && pr2.rec) d.prevRec = pr2.rec;
     }
   } catch (e) { /* 沒有上一次就不比 */ }
+  d.training = await trP;
+  if (d.training) TRS = JSON.parse(JSON.stringify(d.training.settings || {}));
   DATA = d;
   render();
 }
@@ -749,7 +832,72 @@ function render() {
 </div>
 <footer><div class="tl">${IC.cal}${t.schedule}</div><div class="ds">${t.thisTest} <b>${b.td ? t.dateFmt(b.td) : esc(rec.testDate)}</b><i></i>${t.nextTest} <b class="nx2">${nextTest ? esc(nextTest) : t.tbd}</b></div>
  <div class="src">${t.refs}</div></footer>
-</section></div>`;
+</section>${trainingHTML(b)}</div>`;
+  bindTrainingCtl();
+}
+
+// ───────── 第 2 頁：這段時間的訓練（2026-12-03） ─────────
+function trD(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[1]}/${+m[2]}/${+m[3]}` : ''; }
+function trTxt(s) { return lang === 'zh-Hans' ? toHans(String(s)) : String(s); }
+function trEx(ex, label) { if (lang === 'en') { const m = String(ex).match(/^[A-Za-z0-9 .\-]+(?=[一-鿿]|$)/); if (m && m[0].trim()) return m[0].trim(); } return trTxt(label || ex); }
+function trainingHTML(b) {
+  const tr = DATA && DATA.training;
+  if (!tr || !TRS) return '';
+  const t = T[lang], w = tr.window, sh = TRS.show || {};
+  const tiles = [];
+  if (sh.count) { tiles.push(`<div class="tile"><small>${t.trSess}</small><b>${w.sessions}<u>${t.trSessU}</u></b></div>`); if (w.sessions) tiles.push(`<div class="tile"><small>${t.trWeek}</small><b>${w.perWeek}<u>${t.trWeekU}</u></b></div>`); }
+  if (sh.prs && w.prs) tiles.push(`<div class="tile"><small>${t.trPr}</small><b>${w.prs}<u>${t.trPrU}</u></b></div>`);
+  const cats = ['力量', '爆發', '速度', '心肺'].filter(c => w.cats[c]);
+  const focus = sh.focus && cats.length ? `<div class="card fx"><h3>${IC.bar}${t.trFocus}</h3><div class="chips2">${cats.map(c => `<span>${t.trFocusN(t.cat[c], w.cats[c])}</span>`).join('')}</div></div>` : '';
+  const ups = (w.lifts || []).filter(l => l.to > l.from).slice(0, 5);
+  const mx = Math.max(1, ...ups.map(l => l.to));
+  const lifts = sh.lifts ? `<div class="card lf"><h3>${ic('str', 'h')}${t.trLifts}<small>${t.trLiftsSub}</small></h3>${ups.length ? ups.map(l => `<div class="lrow"><span class="ln">${esc(trEx(l.ex, l.label))}</span>
+      <div class="lb"><i class="a" style="width:${Math.round(l.from / mx * 100)}%"></i><i class="b" style="width:${Math.round(l.to / mx * 100)}%"></i></div>
+      <span class="lv">${l.from} → <b>${l.to}</b> kg <em>+${l.pct}%</em></span></div>`).join('') : `<p class="tn">${t.trLiftsNone}</p>`}</div>` : '';
+  const links = sh.links ? `<div class="card lk"><h3>${ic('run', 'h')}${t.trLinks}<small>${t.trLinksSub}</small></h3>${(tr.links || []).length ? tr.links.map(l => {
+      const nm = lang === 'en' ? ({ sprint10: '10m sprint', agility: '5-10-5', cmj: 'CMJ (arm swing)', broad: 'Broad jump', rot: 'Rotational throw', serve: 'Serve throw', ift: '30-15 IFT' })[l.k] : trTxt(l.label);
+      const rel = t.trRel((l.related || []).map(r => ({ cat: t.cat[r.cat] || r.cat, n: r.n })));
+      return `<div class="lkr"><p>${t.trLinkLine(esc(nm), l.from, l.to, l.unit, l.unit === '秒', l.diff)}</p>${rel ? `<small>${rel}</small>` : ''}</div>`;
+    }).join('') : `<p class="tn">${t.trLinksNone}</p>`}</div>` : '';
+  const note = String(TRS.note || '').trim();
+  const noteBy = tr.savedBy || (DATA.rec && DATA.rec.coach) || '';
+  const noteHTML = note ? `<div class="card nt2"><h3>${IC.coach}${t.trNote}</h3><div class="q">“${esc(trTxt(note))}”${noteBy ? `<span>${esc(t.trNoteBy(noteBy))}</span>` : ''}</div></div>` : '';
+  const body = w.sessions ? `<div class="tiles">${tiles.join('')}</div><div class="cols2"><div class="c2">${focus}${lifts}</div><div class="c2">${links}${noteHTML}</div></div>`
+                          : `<div class="card"><p class="tn">${t.trNone}</p></div>${noteHTML}`;
+  const from = tr.firstTest ? '' : trD(w.from);
+  const sh2 = TRS.show || {};
+  const ctl = `<div class="ctl" id="trCtl"><b>${t.ctlTitle}</b>
+    <label class="on"><input type="checkbox" id="trOn" ${TRS.on ? 'checked' : ''}> ${t.ctlOn}</label>
+    <div class="opts">${Object.keys(t.ctlShow).map(k => `<label><input type="checkbox" data-k="${k}" ${sh2[k] ? 'checked' : ''}> ${t.ctlShow[k]}</label>`).join('')}</div>
+    <textarea id="trNote" rows="3" placeholder="${esc(t.ctlNote)}">${esc(TRS.note || '')}</textarea>
+    <div class="sv"><button type="button" id="trSave">${t.ctlSave}</button><small id="trMsg">${tr.savedBy ? esc(t.ctlSaved(tr.savedBy, tr.savedAt)) : ''}</small></div>
+    <p class="hint">${t.ctlHint}</p></div>`;
+  return `${ctl}<section class="pg pg2${TRS.on ? '' : ' off'}">${TRS.on ? '' : `<div class="offtag">${t.ctlOff}</div>`}
+<header class="ban"><div class="court"></div><div class="ball"></div>
+ <div class="brand"><b>${t.academy}</b><span>${t.dept}</span></div>
+ <div class="tt"><h1>${esc(b.name)}<em>${t.trTitle}</em></h1><div class="sub">${t.trSub(from, trD(w.to))}${w.countedFrom ? trTxt(t.trSince(trD(w.countedFrom))) : ''}</div></div></header>
+<div class="main m2">${body}</div>
+<footer><div class="src">${t.trFoot}</div></footer></section>`;
+}
+function bindTrainingCtl() {
+  const box = document.getElementById('trCtl');
+  if (!box) return;
+  const t = T[lang];
+  document.getElementById('trOn').addEventListener('change', e => { TRS.on = e.target.checked; render(); });
+  box.querySelectorAll('[data-k]').forEach(el => el.addEventListener('change', () => { TRS.show = TRS.show || {}; TRS.show[el.dataset.k] = el.checked; render(); }));
+  const ta = document.getElementById('trNote');
+  ta.addEventListener('change', () => { TRS.note = ta.value; render(); });
+  document.getElementById('trSave').addEventListener('click', async () => {
+    TRS.note = ta.value;
+    const msg = document.getElementById('trMsg'), btn = document.getElementById('trSave');
+    btn.disabled = true; msg.textContent = t.ctlSaving;
+    try {
+      const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTrainingSave', token: TK, testId, settings: TRS }) })).json();
+      if (!r.success) throw new Error(r.error || 'x');
+      DATA.training.settings = r.settings; DATA.training.savedBy = r.savedBy; DATA.training.savedAt = r.savedAt; TRS = JSON.parse(JSON.stringify(r.settings));
+      render();
+    } catch (e) { msg.textContent = t.ctlErr; btn.disabled = false; }
+  });
 }
 
 // ───────── 事件 ─────────
@@ -777,10 +925,13 @@ async function downloadPDF() {
     if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     document.body.classList.add('pdfing'); setMob();
     await new Promise(r => setTimeout(r, 150));
-    const pg = document.querySelector('.pg');
-    const canvas = await window.html2canvas(pg, { scale: 2.5, backgroundColor: '#F5F7F2', useCORS: true, scrollX: 0, scrollY: -window.scrollY });
+    const pages = Array.from(document.querySelectorAll('.pg:not(.off)'));   // 第 2 頁沒勾「附在報告裡」就不放
     const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+    for (let i = 0; i < pages.length; i++) {
+      const canvas = await window.html2canvas(pages[i], { scale: 2.5, backgroundColor: '#F5F7F2', useCORS: true, scrollX: 0, scrollY: -window.scrollY });
+      if (i) pdf.addPage('a4', 'landscape');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+    }
     const rec = DATA.rec || {};
     const title = lang === 'en' ? 'Physical_Performance_Report' : (lang === 'zh-Hans' ? '体能测评成果' : '體能測評成果');
     pdf.save(`${String(rec.playerName || 'report').trim()}_${rec.testDate || ''}_${title}.pdf`);
