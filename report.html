@@ -63,7 +63,9 @@ h3 svg,h3 .h{width:5.6mm;height:5.6mm;flex:none;color:var(--green)}h3 small{font
 .ob{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .o{display:grid;grid-template-columns:5mm 1fr auto;column-gap:1.6mm;align-items:center;padding:.9mm 0;border-bottom:.2mm solid #e5ebe5}
 .o:last-child{border-bottom:0}.oi{width:4.6mm;height:4.6mm}.on{font-size:9.5px;font-weight:700;line-height:1.25}.ov{font-size:11px;font-weight:900;text-align:right;white-space:nowrap}
-.o small{grid-column:2/4;font-size:8.5px;color:#6a7b72;margin-top:-.2mm}
+.o small{grid-column:2/4;font-size:8.5px;color:#6a7b72;margin-top:-.2mm;display:flex;flex-wrap:wrap;gap:0 2mm}
+.pv{white-space:nowrap}.pv em{font-style:normal;font-weight:800;margin-left:1mm}.pv em.up{color:#2f7d32}.pv em.dn{color:#c0612b}.pv em.eq{color:#7a8a80}
+td.val small.pvc{display:block;font-size:8.5px;font-weight:600;color:#6a7b72;margin-top:.3mm}
 u{text-decoration:none;font-size:8.5px;font-weight:600;color:#55675e;margin-left:.5mm}
 .right{flex:1;display:flex;flex-direction:column;gap:2.6mm;min-width:0}
 .top{display:flex;gap:2.6mm}
@@ -208,6 +210,7 @@ const T = {
     howNoIntl: 'International reference data are not available for this age group, so results are recorded as an individual baseline.',
     tiers: [['Excellent', '≥ 75th percentile'], ['Above avg.', '50th–74th percentile'], ['Average', '25th–49th percentile'], ['Focus area', '&lt; 25th percentile']],
     marker: '= athlete’s position (right = better)', bandNote: 'Colour bands indicate estimated percentile ranges; they are not pass/fail criteria or a world ranking.',
+    pvLast: 'Last', pvUp: 'better', pvDown: 'lower', pvSame: 'same', addNotePrev: d => `No reliable international reference; compared with this athlete’s previous test (${d}).`,
     addTitle: 'Additional Test Results', addNote: 'No validated international reference data available; recorded as an individual baseline for re-assessment.', addNone: 'No additional tests recorded.',
     age: 'Age', height: 'Height', mass: 'Body mass', hand: 'Dominant hand', yrs: 'yrs', male: 'Male', female: 'Female',
     hands: { '右手': 'Right', '左手': 'Left', '雙手': 'Both' },
@@ -265,6 +268,7 @@ const T = {
     howNoIntl: '這個年齡組目前沒有可靠的國際對照，成績先記錄下來，下次和自己比。',
     tiers: [['領先', '國際同齡的前 25%'], ['中上', '比一半以上的人好'], ['中間', '接近平均'], ['加油區', '最有進步空間']],
     marker: '＝孩子的位置，越往右越好', bandNote: '顏色只代表大約的位置，不是合格或不合格，也不是世界排名。',
+    pvLast: '上次', pvUp: '進步', pvDown: '下降', pvSame: '持平', addNotePrev: d => `這些項目沒有可靠的國際對照，所以跟自己上次（${d}）比。`,
     addTitle: '其他測試成績', addNote: '這些項目沒有可靠的國際對照，先記錄下來，下次和自己比。', addNone: '這次沒有其他測試項目。',
     age: '年齡', height: '身高', mass: '體重', hand: '慣用手', yrs: '歲', male: '男', female: '女',
     hands: { '右手': '右手', '左手': '左手', '雙手': '雙手' },
@@ -451,6 +455,15 @@ async function load() {
   }
   if (d.needLogin) return showLogin();
   if (d.error || !d.rec) return showState(d.error ? d.error : 'notFound');
+  // 2026-12-03：抓同一位球員「上一次」的檢測，報告每項旁邊寫上次成績＋進步多少（抓不到就照舊）
+  try {
+    const cur = String(d.rec.testDate || '');
+    const prev = (d.history || []).filter(h => h.testDate && h.testDate < cur).sort((a, b) => a.testDate < b.testDate ? 1 : -1)[0];
+    if (prev) {
+      const pr2 = await (await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId: prev.testId, token: TK }))).json();
+      if (pr2 && pr2.rec) d.prevRec = pr2.rec;
+    }
+  } catch (e) { /* 沒有上一次就不比 */ }
   DATA = d;
   render();
 }
@@ -473,40 +486,70 @@ function build(d) {
     { k: 'broad', v: num(rec.broadJump), unit: 'cm', low: false, n: intlOK && NORMS.DO[sex][grp] && NORMS.DO[sex][grp].broad, icon: 'jump', dom: 'power' },
     { k: 'ift', v: num(rec.IFT30_15), unit: 'kmh', low: false, n: intlOK && sex === 'Male' && ageY >= 16 && NORMS.HD20.Male.U18.ift, icon: 'heart', dom: 'aero' }
   ];
+  // 上次成績比較（2026-12-03）：差 1% 以內算持平；時間類越少越好
+  const P = d.prevRec || null;
+  const pDate = P ? parseDate(P.testDate) : null;
+  const mbSame = !P || !num(P.mbWeight) || !num(rec.mbWeight) || num(P.mbWeight) === num(rec.mbWeight);
+  const pv = (cur, prev, low, prevTxt) => {
+    if (cur == null || prev == null || !prev) return '';
+    const pct = (cur - prev) / Math.abs(prev) * 100 * (low ? -1 : 1);
+    const c = Math.abs(pct) < 1 ? 'eq' : pct > 0 ? 'up' : 'dn';
+    return `<span class="pv">${t.pvLast} ${prevTxt}<em class="${c}">${c === 'eq' ? t.pvSame : (c === 'up' ? '▲ ' + t.pvUp : '▼ ' + t.pvDown) + ' ' + Math.abs(pct).toFixed(1) + '%'}</em></span>`;
+  };
+  const pv1 = (field, cur, low) => P ? pv(num(cur), num(P[field]), low, fmtN(num(P[field]))) : '';
+  const avg2 = (a, b) => { a = num(a); b = num(b); return a != null && b != null ? (a + b) / 2 : (a != null ? a : b); };
+  const pvLR = (fL, fR, curL, curR, low) => {
+    if (!P) return '';
+    const pl = num(P[fL]), pr_ = num(P[fR]);
+    if (pl == null && pr_ == null) return '';
+    const txt = pl != null && pr_ != null ? `${fmtN(pl)}／${fmtN(pr_)}` : fmtN(pl != null ? pl : pr_);
+    // 兩邊都有才用平均比；只測一邊就比同一邊
+    const cl = num(curL), cr = num(curR);
+    if (cl != null && cr != null && pl != null && pr_ != null) return pv((cl + cr) / 2, (pl + pr_) / 2, low, txt);
+    if (cl != null && pl != null && (cr == null || pr_ == null)) return pv(cl, pl, low, txt);
+    if (cr != null && pr_ != null) return pv(cr, pr_, low, txt);
+    return '';
+  };
   const key = [], extra = [];
+  const KF = { s10: 'sprint10m', s20: 'sprint20m', cmj: 'cmjNoArm', broad: 'broadJump', ift: 'IFT30_15' };
   KEY.forEach(x => {
+    x.pv = pv1(KF[x.k], x.v, x.low);
     if (x.v == null) return;
     if (x.n) { x.p = pr(x.n[0], x.n[1], x.v, x.low); x.tier = tierOf(x.p); key.push(x); }
-    else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', ift: 'IFT30_15' }[x.k] || '' });
+    else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', ift: 'IFT30_15' }[x.k] || '', pv: x.pv });
   });
 
   // 其他測試
   const lr = (l, r) => { l = num(l); r = num(r); return { l, r }; };
-  const addLR = (icon, name, L, R, unit, pid) => {
+  const addLR = (icon, name, L, R, unit, pid, fL, fR, low, cmpOK) => {
     const { l, r } = lr(L, R);
     if (l == null && r == null) return;
+    const p = cmpOK === false ? '' : pvLR(fL, fR, l, r, low);
     if (l != null && r != null) {
       const lv = symLevel(asymPct(l, r));
-      extra.push({ icon, name, val: `${t.L} ${fmtN(l)}　${t.R} ${fmtN(r)}`, unit: u(unit), note: t.sym[lv], pid });
+      extra.push({ icon, name, val: `${t.L} ${fmtN(l)}　${t.R} ${fmtN(r)}`, unit: u(unit), note: t.sym[lv], pid, pv: p });
     } else {
       const side = l != null ? t.L : t.R;
-      extra.push({ icon, name, val: `${side} ${fmtN(l != null ? l : r)}`, unit: u(unit), note: t.notTested(l != null ? t.Right : t.Left), pid });
+      extra.push({ icon, name, val: `${side} ${fmtN(l != null ? l : r)}`, unit: u(unit), note: t.notTested(l != null ? t.Right : t.Left), pid, pv: p });
     }
   };
-  const add1 = (icon, name, v, unit, pid) => { v = num(v); if (v != null) extra.push({ icon, name, val: fmtN(v), unit: u(unit), pid }); };
-  add1('jump', N.cmjArm, rec.cmjHeight, 'cm', 'cmjHeight');
-  addLR('jump', N.lateral, rec.lateralJumpL, rec.lateralJumpR, 'cm', 'lateralAvg');
-  add1('agi', N.spider, rec.spiderRun, 's', 'spiderRun');
-  addLR('agi', N.agility, rec.agility515L, rec.agility515R, 's', 'avg515');
-  add1('agi', N.reactive, rec.agility515Reactive, 's');
-  add1('run', N.s30, rec.sprint30m, 's');
-  addLR('str', N.rot, rec.rotationalThrowL, rec.rotationalThrowR, 'm', 'rThrowAvg');
-  add1('str', N.serveThrow, rec.servingThrow, 'm', 'servingThrow');
-  add1('ball', N.serveSpeed, rec.serveSpeed, 'kmh');
-  add1('str', N.grip, rec.gripStrength, 'kg', 'gripStrength');
-  add1('str', N.gripNd, rec.gripStrengthNd, 'kg');
-  add1('jump', N.hop, rec.hop10_5, 'none');
-  if (rec.pullUp) extra.push({ icon: 'str', name: N.pullUp, val: esc(rec.pullUp), unit: esc(rec.pullUpUnit || '') });
+  const add1 = (icon, name, v, unit, pid, field, low, cmpOK) => { v = num(v); if (v != null) extra.push({ icon, name, val: fmtN(v), unit: u(unit), pid, pv: cmpOK === false ? '' : pv1(field, v, low) }); };
+  add1('jump', N.cmjArm, rec.cmjHeight, 'cm', 'cmjHeight', 'cmjHeight', false);
+  addLR('jump', N.lateral, rec.lateralJumpL, rec.lateralJumpR, 'cm', 'lateralAvg', 'lateralJumpL', 'lateralJumpR', false);
+  add1('agi', N.spider, rec.spiderRun, 's', 'spiderRun', 'spiderRun', true);
+  addLR('agi', N.agility, rec.agility515L, rec.agility515R, 's', 'avg515', 'agility515L', 'agility515R', true);
+  add1('agi', N.reactive, rec.agility515Reactive, 's', '', 'agility515Reactive', true);
+  add1('run', N.s30, rec.sprint30m, 's', '', 'sprint30m', true);
+  addLR('str', N.rot, rec.rotationalThrowL, rec.rotationalThrowR, 'm', 'rThrowAvg', 'rotationalThrowL', 'rotationalThrowR', false, mbSame);
+  add1('str', N.serveThrow, rec.servingThrow, 'm', 'servingThrow', 'servingThrow', false, mbSame);
+  add1('ball', N.serveSpeed, rec.serveSpeed, 'kmh', '', 'serveSpeed', false);
+  add1('str', N.grip, rec.gripStrength, 'kg', 'gripStrength', 'gripStrength', false);
+  add1('str', N.gripNd, rec.gripStrengthNd, 'kg', '', 'gripStrengthNd', false);
+  add1('jump', N.hop, rec.hop10_5, 'none', '', 'hop10_5', false);
+  if (rec.pullUp) {
+    const samePU = P && P.pullUp && (!P.pullUpUnit || !rec.pullUpUnit || String(P.pullUpUnit) === String(rec.pullUpUnit));
+    extra.push({ icon: 'str', name: N.pullUp, val: esc(rec.pullUp), unit: esc(rec.pullUpUnit || ''), pv: samePU ? pv(num(String(rec.pullUp).replace(/[^\d.]/g, '')), num(String(P.pullUp || '').replace(/[^\d.]/g, '')), false, esc(P.pullUp)) : '' });
+  }
 
   // 左右平衡
   const w = num(rec.weight);
@@ -583,7 +626,7 @@ function build(d) {
       const m = pm[id], e = extra.find(o => o.pid === id);
       if (!m || m.pct == null || !e || acad.length >= 7) return;
       const p = Math.max(0, Math.min(100, Math.round(m.pct)));
-      acad.push({ id, name, icon, p, tier: tierOf(p), n: m.n, val: e.val, unit: e.unit });
+      acad.push({ id, name, icon, p, tier: tierOf(p), n: m.n, val: e.val, unit: e.unit, pv: e.pv });
     });
     if (acad.length) {
       const g2 = acad.filter(x => x.p >= 50);
@@ -626,7 +669,7 @@ function build(d) {
   const sexLabel = sex === 'Male' ? t.male : t.female;
   const hand = t.hands[rec.dominantHand] || esc(rec.dominantHand || '—');
 
-  return { rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK, u, acad, notes };
+  return { prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK, u, acad, notes };
 }
 
 function render() {
@@ -637,7 +680,7 @@ function render() {
   const keyRows = b.key.map(x => {
     const tw = t.tierWords[x.tier];
     return `<tr><td class="it">${ic(x.icon)}<div><b>${N[x.k][0]}</b><small>${N[x.k][1]}</small></div></td>
-      <td class="val">${fmtN(x.v)}<u>${b.u(x.unit)}</u></td>
+      <td class="val">${fmtN(x.v)}<u>${b.u(x.unit)}</u>${x.pv ? `<small class="pvc">${x.pv}</small>` : ''}</td>
       <td class="zone"><div class="zb"><span class="t1"></span><span class="t2"></span><span class="t3"></span><span class="t4"></span><i style="left:${x.p}%"></i></div>
         <div class="zl">${t.zl.map(s => `<span>${s}</span>`).join('')}</div></td>
       <td class="rd"><span class="tg ${TIER_CLS[x.tier]}">${tw[0]}</span><small>${tw[1]}</small>${x.caution ? `<em>${t.cmjCaution}</em>` : ''}</td></tr>`;
@@ -648,15 +691,16 @@ function render() {
   const acadRows = b.acad.map(x => {
     const tw = t.acadTierWords[x.tier];
     return `<tr><td class="it">${ic(x.icon)}<div><b>${x.name}</b><small>${t.acadN(x.n)}</small></div></td>
-      <td class="val${/\s/.test(x.val) ? ' lr2' : ''}">${x.val}<u>${x.unit}</u></td>
+      <td class="val${/\s/.test(x.val) ? ' lr2' : ''}">${x.val}<u>${x.unit}</u>${x.pv ? `<small class="pvc">${x.pv}</small>` : ''}</td>
       <td class="zone"><div class="zb"><span class="t1"></span><span class="t2"></span><span class="t3"></span><span class="t4"></span><i style="left:${x.p}%"></i></div>
         <div class="zl">${t.zl.map(s => `<span>${s}</span>`).join('')}</div></td>
       <td class="rd"><span class="tg ${TIER_CLS[x.tier]}">${tw[0]}</span><small>${tw[1]}</small></td></tr>`;
   }).join('');
   const shown = acadMode ? b.acad.map(x => x.id) : [];
   const asideExtra = b.extra.filter(o => !o.pid || shown.indexOf(o.pid) < 0);
+  const oRow = o => `<div class="o">${ic(o.icon, 'oi')}<span class="on">${o.name}</span><span class="ov">${o.val}<u>${o.unit}</u></span>${o.note || o.pv ? `<small>${o.note ? `<span class="nt">${o.note}</span>` : ''}${o.pv || ''}</small>` : ''}</div>`;
   const notesHTML = b.notes.length ? `<div class="kn">${b.notes.map(x => `<span>${x}</span>`).join('')}</div>` : '';
-  const extraRows = b.extra.length ? b.extra.map(o => `<div class="o">${ic(o.icon, 'oi')}<span class="on">${o.name}</span><span class="ov">${o.val}<u>${o.unit}</u></span>${o.note ? `<small>${o.note}</small>` : ''}</div>`).join('') : `<p class="tn">${t.addNone}</p>`;
+  const extraRows = b.extra.length ? b.extra.map(o => oRow(o)).join('') : `<p class="tn">${t.addNone}</p>`;
   const limbRows = b.limbs.length ? b.limbs.map(x => {
     if (x.mob) return `<div class="l"><div class="lt"><b>${x.name}</b><span class="st ${SYM_CLS[x.lv]}">${x.label}</span></div></div>`;
     let h = `<div class="l"><div class="lt"><b>${x.name}</b><span class="st ${SYM_CLS[x.lv]}">${t.sym[x.lv]}</span></div>`;
@@ -681,7 +725,7 @@ function render() {
    ${baseMode ? '' : `${(acadMode ? t.acadTiers : t.tiers).map((x, i) => `<div class="tier"><span class="blk ${TIER_CLS[i]}"></span><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}
    <div class="mk"><i></i>${t.marker}</div>
    <p class="tn">${t.bandNote}</p>`}</div>
-  ${baseMode ? '' : `<div class="box ob${asideExtra.length > 11 ? ' dense' : ''}"><h3>${IC.bar}${t.addTitle}</h3><p class="tn">${t.addNote}</p>${asideExtra.length ? asideExtra.map(o => `<div class="o">${ic(o.icon, 'oi')}<span class="on">${o.name}</span><span class="ov">${o.val}<u>${o.unit}</u></span>${o.note ? `<small>${o.note}</small>` : ''}</div>`).join('') : `<p class="tn">${t.addNone}</p>`}</div>`}
+  ${baseMode ? '' : `<div class="box ob${asideExtra.length > 11 ? ' dense' : ''}"><h3>${IC.bar}${t.addTitle}</h3><p class="tn">${b.hasPrev && b.prevDate ? t.addNotePrev(`${b.prevDate.getFullYear()}/${b.prevDate.getMonth() + 1}/${b.prevDate.getDate()}`) : t.addNote}</p>${asideExtra.length ? asideExtra.map(o => oRow(o)).join('') : `<p class="tn">${t.addNone}</p>`}</div>`}
  </aside>`}
  <div class="right">
   <div class="top">
@@ -699,13 +743,12 @@ function render() {
    <div class="card lr"><h3>${IC.shield}${t.limbTitle}</h3>${limbRows}</div>
    <div class="card coach"><h3>${IC.coach}${t.coachTitle}</h3>
     ${summary ? `<div class="q">“${esc(summary)}”${coachName ? `<span>${esc(t.coachBy(coachName))}</span>` : ''}</div>` : `<div class="q none">${t.coachNone}</div>`}
-    ${b.re.length ? `<div class="nx"><b>${t.reTitle}</b>${b.re.map(x => `<span>${x}</span>`).join('')}</div>` : ''}</div>
+    </div>
   </div>
  </div>
 </div>
 <footer><div class="tl">${IC.cal}${t.schedule}</div><div class="ds">${t.thisTest} <b>${b.td ? t.dateFmt(b.td) : esc(rec.testDate)}</b><i></i>${t.nextTest} <b class="nx2">${nextTest ? esc(nextTest) : t.tbd}</b></div>
- <div class="src">${t.refs}</div>
- <div class="mt">${IC.ball}${t.motto}</div></footer>
+ <div class="src">${t.refs}</div></footer>
 </section></div>`;
 }
 
