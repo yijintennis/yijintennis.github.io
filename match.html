@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>比赛安排・奕晋网球学院</title>
+<!--
+  2026-12-07 家長／球員填比賽（不用登入）：教練在 App 球員頁產生連結 match.html?k=代碼，傳給家長。
+  只看得到、只改得到這位球員自己的比賽；體能數據、傷病、其他球員一律不回（後台 CareAPI.gs parentCompRoute_ 把關）。
+  教練填的那幾場家長只能看、不能改。
+-->
+<style>
+  :root { --ink: #10231D; --mute: #6E7A73; --line: #DCE3DE; --brand: #1A392F; --volt: #D4F451; --gold: #E0A43A; --bg: #F4F6F3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Microsoft YaHei", sans-serif; }
+  header { background: var(--brand); color: #fff; padding: 18px 18px 16px; padding-top: max(18px, env(safe-area-inset-top)); }
+  .hb { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; background: #fff; }
+  .t1 { font-size: 13px; color: #B9D0C3; }
+  .t2 { font-size: 21px; font-weight: 900; }
+  .lang { margin-left: auto; display: flex; background: rgba(255,255,255,.12); border-radius: 999px; padding: 3px; }
+  .lang button { border: 0; background: transparent; color: #CFE0D6; font-weight: 800; font-size: 13px; padding: 5px 10px; border-radius: 999px; }
+  .lang button.on { background: var(--volt); color: var(--brand); }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 14px 90px; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid var(--line); margin-top: 12px; }
+  .who { font-size: 22px; font-weight: 900; }
+  .mu { color: var(--mute); font-size: 14px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 14px; background: var(--gold); color: #fff; font-size: 18px; font-weight: 900; padding: 15px; margin-top: 14px; }
+  .btn:disabled { opacity: .45; }
+  .btn.gh { background: #EEF2EE; color: var(--brand); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #EEF1EF; }
+  .row:first-of-type { border-top: 0; }
+  .d { font-weight: 900; min-width: 96px; }
+  .k { font-weight: 800; color: var(--brand); }
+  .tag { font-size: 12px; border-radius: 6px; padding: 1px 6px; font-weight: 700; }
+  .tag.c { background: #EEF2EE; color: var(--mute); }
+  .tag.n { background: #FDECE8; color: #B2401B; }
+  .sp { flex: 1; }
+  .lk { color: var(--brand); font-weight: 800; text-decoration: underline; background: none; border: 0; font-size: 15px; padding: 4px; }
+  .lk.red { color: #C0392B; }
+  label { display: block; font-weight: 800; font-size: 14px; color: #3D4A43; margin: 14px 0 6px; }
+  select, input { width: 100%; height: 48px; border: 1.5px solid #CFD8D2; border-radius: 12px; padding: 0 12px; font-size: 17px; background: #fff; color: var(--ink); -webkit-appearance: none; appearance: none; }
+  select { background-image: linear-gradient(45deg, transparent 50%, #6E7A73 50%), linear-gradient(135deg, #6E7A73 50%, transparent 50%); background-position: calc(100% - 20px) 21px, calc(100% - 14px) 21px; background-size: 6px 6px; background-repeat: no-repeat; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .err { background: #FDECE8; color: #B2401B; border-radius: 12px; padding: 12px 14px; font-weight: 700; margin-top: 12px; }
+  .ok { background: #E6F4EA; color: #1E6B35; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin-top: 12px; }
+  .empty { padding: 14px 0; color: var(--mute); }
+  .sk { height: 80px; border-radius: 12px; background: linear-gradient(90deg, #EEF1EF, #F7F9F7, #EEF1EF); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .hide { display: none !important; }
+  .foot { text-align: center; font-size: 12px; color: var(--mute); margin-top: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <img class="logo" src="logo.jpeg" alt="">
+    <div><div class="t1" data-i="学院">奕晋网球学院</div><div class="t2" data-i="标题">比赛安排</div></div>
+    <div class="lang"><button data-l="s" class="on">简</button><button data-l="t">繁</button></div>
+  </div>
+</header>
+<main>
+  <div id="load" class="card"><div class="sk"></div></div>
+  <div id="bad" class="card hide"><div class="err" id="badMsg"></div></div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <div class="who" id="who"></div>
+      <div class="mu" data-i="说明">有确定的比赛就填上来，网球教练、体能教练、康复师都会看到，训练会提前安排（例如赛前减量）。</div>
+      <button class="btn" id="addBtn" data-i="新增">＋ 新增一场比赛</button>
+    </div>
+
+    <div class="card hide" id="formCard">
+      <div class="who" style="font-size:18px" id="formTitle"></div>
+      <div class="two">
+        <div><label data-i="开始日">开始日</label><input type="date" id="fFrom"></div>
+        <div><label data-i="结束日">结束日</label><input type="date" id="fTo"></div>
+      </div>
+      <label data-i="类别">赛事类别</label>
+      <select id="fType"></select>
+      <div id="lvWrap"><label id="lvLabel"></label><select id="fLevel"></select></div>
+      <div id="agWrap"><label id="agLabel"></label><select id="fAge"></select></div>
+      <label data-i="名称">赛事名称（可不填）</label><input id="fTitle" maxlength="60">
+      <label data-i="地点">地点（可不填）</label><input id="fPlace" maxlength="40">
+      <label data-i="备注">备注（可不填）</label><input id="fNote" maxlength="200">
+      <div id="formErr" class="err hide"></div>
+      <button class="btn" id="saveBtn" data-i="存">保存</button>
+      <button class="btn gh" id="cancelBtn" data-i="取消">取消</button>
+    </div>
+
+    <div id="okMsg" class="ok hide"></div>
+
+    <div class="card">
+      <div style="font-weight:900;font-size:17px" data-i="接下来">接下来的比赛</div>
+      <div id="upList"></div>
+    </div>
+    <div class="card" id="pastCard">
+      <div style="font-weight:900;font-size:17px" data-i="比过">比过的</div>
+      <div id="pastList"></div>
+    </div>
+    <div class="foot" data-i="隐私">这个页面只看得到这位球员自己的比赛。链接请不要转发给别人；不见了请找教练换一个新的。</div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
+  var API = (function () {
+    var q = new URLSearchParams(location.search).get('api');   // 測試用：只接受 Apps Script 網址
+    return q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q) ? q : DEFAULT_API;
+  })();
+  var K = (new URLSearchParams(location.search).get('k') || '').trim();
+  var $ = function (id) { return document.getElementById(id); };
+
+  // 簡繁：預設簡體（家長多在大陸），可以切繁體；存的資料一律用後台的寫法
+  var TW = { '奕晋网球学院': '奕晉網球學院', '比赛安排': '比賽安排', '有确定的比赛就填上来，网球教练、体能教练、康复师都会看到，训练会提前安排（例如赛前减量）。': '有確定的比賽就填上來，網球教練、體能教練、康復師都會看到，訓練會提前安排（例如賽前減量）。',
+    '＋ 新增一场比赛': '＋ 新增一場比賽', '开始日': '開始日', '结束日': '結束日', '赛事类别': '賽事類別', '赛事名称（可不填）': '賽事名稱（可不填）', '地点（可不填）': '地點（可不填）', '备注（可不填）': '備註（可不填）',
+    '保存': '儲存', '取消': '取消', '接下来的比赛': '接下來的比賽', '比过的': '比過的', '这个页面只看得到这位球员自己的比赛。链接请不要转发给别人；不见了请找教练换一个新的。': '這個頁面只看得到這位球員自己的比賽。連結請不要轉傳給別人；不見了請找教練換一個新的。',
+    '新增比赛': '新增比賽', '修改比赛': '修改比賽', '请选择': '請選擇', '级别': '級別', '组别': '組別', '还没有登记比赛': '還沒有登記比賽', '教练填的': '教練填的', '修改': '修改', '删除': '刪除',
+    '比赛中': '比賽中', '明天开始': '明天開始', '天后': '天後', '保存中…': '儲存中…', '已经保存': '已經儲存', '已经删除': '已經刪除', '要删除这场比赛吗？': '要刪除這場比賽嗎？',
+    '请填开始日': '請填開始日', '请选赛事类别': '請選賽事類別', '请选级别': '請選級別', '请选组别': '請選組別', '结束日不能比开始日早': '結束日不能比開始日早',
+    '连不上，请检查网络再试一次': '連不上，請檢查網路再試一次', '链接不对，请跟教练要新的链接': '連結不對，請跟教練要新的連結', '的比赛': '的比賽' };
+  var lang = (function () { try { return localStorage.getItem('yj_m_lang') || 's'; } catch (e) { return 's'; } })();
+  var T = function (s) { return lang === 't' ? (TW[s] || s) : s; };
+
+  var D = null, editing = null;
+  var md = function (d) { return d ? +d.slice(5, 7) + '/' + +d.slice(8, 10) : ''; };
+  var days = function (a, b) { return Math.round((new Date(b) - new Date(a)) / 864e5); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var kind = function (c) { return [c.type, c.level, c.age].filter(Boolean).join(' '); };
+
+  function call(body) {
+    body.k = K;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { throw new Error(T('连不上，请检查网络再试一次')); })
+      .then(function (r) { if (r && r.error) { var e = new Error(r.error); e.bad = !!r.badLink; throw e; } return r; });
+  }
+
+  function paintStatic() {
+    document.documentElement.lang = lang === 't' ? 'zh-Hant' : 'zh-Hans';
+    document.querySelectorAll('[data-i]').forEach(function (el) { if (!el.dataset.s) el.dataset.s = el.textContent; el.textContent = T(el.dataset.s); });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === lang); });
+    document.title = T('比赛安排') + '・' + T('奕晋网球学院');
+  }
+  function render() {
+    if (!D) return;
+    $('who').textContent = D.name + T('的比赛');
+    var today = D.today, up = D.list.filter(function (c) { return c.to >= today; }).reverse(), past = D.list.filter(function (c) { return c.to < today; });
+    var row = function (c, isUp) {
+      var w = '';
+      if (isUp) { var n = days(today, c.from); w = c.from <= today ? T('比赛中') : n === 1 ? T('明天开始') : n + ' ' + T('天后'); }
+      return '<div class="row"><div><div class="d">' + md(c.from) + (c.to !== c.from ? '–' + md(c.to) : '') + '</div>' + (w ? '<span class="tag n">' + esc(w) + '</span>' : '') + '</div>' +
+        '<div><div class="k">' + esc(kind(c)) + '</div><div class="mu">' + esc([c.title, c.place].filter(Boolean).join('・')) + '</div></div><div class="sp"></div>' +
+        (c.mine ? '<button class="lk" data-e="' + esc(c.id) + '">' + T('修改') + '</button><button class="lk red" data-x="' + esc(c.id) + '">' + T('删除') + '</button>' : '<span class="tag c">' + T('教练填的') + '</span>') + '</div>';
+    };
+    $('upList').innerHTML = up.length ? up.map(function (c) { return row(c, true); }).join('') : '<div class="empty">' + T('还没有登记比赛') + '</div>';
+    $('pastList').innerHTML = past.map(function (c) { return row(c, false); }).join('');
+    $('pastCard').classList.toggle('hide', !past.length);
+  }
+  function fillSelect(sel, list, val) {
+    sel.innerHTML = '<option value="">' + T('请选择') + '</option>' + list.map(function (x) { return '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+  }
+  function syncSub() {
+    var ty = $('fType').value, O = D.opts, lv = O.levels[ty], ag = O.ages[ty];
+    $('lvWrap').classList.toggle('hide', !lv); $('agWrap').classList.toggle('hide', !ag);
+    if (lv) { $('lvLabel').textContent = ty + ' ' + T('级别'); fillSelect($('fLevel'), lv, editing && editing.type === ty ? editing.level : ''); }
+    if (ag) { $('agLabel').textContent = ty + ' ' + T('组别'); fillSelect($('fAge'), ag, editing && editing.type === ty ? editing.age : ''); }
+  }
+  function openForm(c) {
+    editing = c || null;
+    $('formTitle').textContent = T(c ? '修改比赛' : '新增比赛');
+    $('fFrom').value = c ? c.from : ''; $('fTo').value = c ? c.to : '';
+    fillSelect($('fType'), D.opts.types, c ? c.type : '');
+    $('fTitle').value = c ? c.title || '' : ''; $('fPlace').value = c ? c.place || '' : ''; $('fNote').value = c ? c.note || '' : '';
+    $('formErr').classList.add('hide'); $('okMsg').classList.add('hide');
+    syncSub();
+    $('formCard').classList.remove('hide');
+    $('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeForm() { editing = null; $('formCard').classList.add('hide'); }
+  function formErr(m) { $('formErr').textContent = m; $('formErr').classList.remove('hide'); }
+  function save() {
+    var it = { id: editing ? editing.id : '', from: $('fFrom').value, to: $('fTo').value || $('fFrom').value, type: $('fType').value,
+               level: $('lvWrap').classList.contains('hide') ? '' : $('fLevel').value, age: $('agWrap').classList.contains('hide') ? '' : $('fAge').value,
+               title: $('fTitle').value.trim(), place: $('fPlace').value.trim(), note: $('fNote').value.trim() };
+    if (!it.from) return formErr(T('请填开始日'));
+    if (it.to < it.from) return formErr(T('结束日不能比开始日早'));
+    if (!it.type) return formErr(T('请选赛事类别'));
+    if (D.opts.levels[it.type] && !it.level) return formErr(T('请选级别'));
+    if (D.opts.ages[it.type] && !it.age) return formErr(T('请选组别'));
+    var b = $('saveBtn'); b.disabled = true; b.textContent = T('保存中…');
+    call({ action: 'pcSave', item: JSON.stringify(it) }).then(function (r) {
+      D = r; closeForm(); render(); flash(T('已经保存'));
+    }).catch(function (e) { if (e.bad) return bad(e.message); formErr(e.message); }).then(function () { b.disabled = false; b.textContent = T('保存'); });
+  }
+  function del(id) {
+    if (!confirm(T('要删除这场比赛吗？'))) return;
+    call({ action: 'pcDelete', id: id }).then(function (r) { D = r; render(); flash(T('已经删除')); }).catch(function (e) { if (e.bad) return bad(e.message); alert(e.message); });
+  }
+  function flash(m) { var o = $('okMsg'); o.textContent = '✓ ' + m; o.classList.remove('hide'); setTimeout(function () { o.classList.add('hide'); }, 3000); }
+  function bad(m) { $('load').classList.add('hide'); $('app').classList.add('hide'); $('badMsg').textContent = m; $('bad').classList.remove('hide'); }
+
+  document.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { lang = b.dataset.l; try { localStorage.setItem('yj_m_lang', lang); } catch (e) {} paintStatic(); render(); if (!$('formCard').classList.contains('hide')) { $('formTitle').textContent = T(editing ? '修改比赛' : '新增比赛'); syncSub(); } }; });
+  $('addBtn').onclick = function () { openForm(null); };
+  $('cancelBtn').onclick = closeForm;
+  $('saveBtn').onclick = save;
+  $('fType').onchange = syncSub;
+  $('fFrom').onchange = function () { if (!$('fTo').value || $('fTo').value < $('fFrom').value) $('fTo').value = $('fFrom').value; };
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.e) openForm(D.list.filter(function (c) { return c.id === t.dataset.e; })[0]);
+    if (t.dataset && t.dataset.x) del(t.dataset.x);
+  });
+  $('formCard').classList.add('hide');
+  paintStatic();
+  if (!/^[0-9a-f]{12}$/.test(K)) { bad(T('链接不对，请跟教练要新的链接')); return; }
+  call({ action: 'pcGet' }).then(function (r) { D = r; $('load').classList.add('hide'); $('app').classList.remove('hide'); render(); })
+    .catch(function (e) { bad(e.message); });
+})();
+</script>
+</body>
+</html>
