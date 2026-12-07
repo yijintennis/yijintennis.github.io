@@ -1,0 +1,1 @@
+const e={neck:"頸",shoulder:"肩",chest:"胸",upperarm:"上臂",elbow:"手肘",forearm:"前臂",wrist:"手腕",abs:"腹直肌",oblique:"腹內外斜肌",hipflex:"髖前",adductor:"大腿內側",quad:"大腿前",knee:"膝",shin:"小腿前",ankle:"腳踝",upperback:"上背",lowerback:"下背",glute:"臀",hamstring:"大腿後",calf:"小腿後"};function r(r){const[t,a]=String(r||"").split("_");return("L"===a?"左":"R"===a?"右":"")+(e[t]||t)}export{r as p};
