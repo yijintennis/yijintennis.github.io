@@ -414,7 +414,7 @@ const NAMES = {
     s10: ['10 m Sprint', 'Acceleration'], s20: ['20 m Sprint', 'Linear sprint speed'], cmj: ['Countermovement Jump (CMJ)', 'Vertical power (hands on hips)'],
     broad: ['Standing Broad Jump', 'Horizontal power'], ift: ['30-15 Intermittent Fitness Test', 'Intermittent aerobic capacity (V<sub>IFT</sub>)'],
     cmjArm: 'CMJ with Arm Swing', lateral: 'Lateral Bound (Skater Jump)', spider: 'Tennis Spider Drill', agility: '5-10-5 Pro Agility', reactive: 'Reactive 5-10-5',
-    rot: 'Med Ball Rotational Throw', serveThrow: 'Med Ball Overhead Serve Throw', serveSpeed: 'Serve Speed', grip: 'Grip Strength', gripNd: 'Grip Strength (non-dominant)', hop: '10/5 Repeated Hop (RSI)', s30: '30 m Sprint', pullUp: 'Pull-up',
+    rot: 'Med Ball Rotational Throw', serveThrow: 'Med Ball Overhead Serve Throw', serveSpeed: 'Serve Speed', doubleUnder: 'Double Unders (90 s)', grip: 'Grip Strength', gripNd: 'Grip Strength (non-dominant)', hop: '10/5 Repeated Hop (RSI)', s30: '30 m Sprint', pullUp: 'Pull-up',
     land: 'Single-leg landing stabilisation time', force: 'Peak landing force (relative to body mass)', dj: 'Single-leg drop jump RSI', ankle: 'Ankle dorsiflexion range of motion',
     mob: { trunkFlexExt: 'trunk flexion/extension', hipRot: 'hip rotation', shoulderRot: 'shoulder rotation', hipShoulderSep: 'hip–shoulder separation', ankleDF: 'ankle dorsiflexion' },
     short: { s10: '10 m sprint', s20: '20 m sprint', cmj: 'CMJ', broad: 'standing broad jump', ift: 'intermittent aerobic capacity (V<sub>IFT</sub>)' }
@@ -423,14 +423,14 @@ const NAMES = {
     s10: ['10 米衝刺', '起步加速：第一步夠不夠快'], s20: ['20 米衝刺', '衝刺速度：追球跑得快不快'], cmj: ['縱跳（CMJ）', '腿部爆發力：往上跳的力量'],
     broad: ['立定跳遠', '腿部爆發力：往前蹬的力量'], ift: ['30-15 間歇體能', '體力：長盤比賽撐不撐得住'],
     cmjArm: '擺臂縱跳', lateral: '側向跳', spider: '蜘蛛跑', agility: '5-10-5 變向', reactive: '反應式 5-10-5',
-    rot: '藥球轉體拋擲', serveThrow: '藥球發球拋擲', serveSpeed: '發球速度', grip: '握力', gripNd: '握力（非慣用手）', hop: '10/5 連續跳（RSI）', s30: '30 米衝刺', pullUp: '引體向上',
+    rot: '藥球轉體拋擲', serveThrow: '藥球發球拋擲', serveSpeed: '發球速度', doubleUnder: '雙搖跳繩（90 秒）', grip: '握力', gripNd: '握力（非慣用手）', hop: '10/5 連續跳（RSI）', s30: '30 米衝刺', pullUp: '引體向上',
     land: '單腳落地後站穩的時間', force: '落地時承受的衝擊', dj: '落地後再跳起的彈性', ankle: '腳踝彎曲角度',
     mob: { trunkFlexExt: '軀幹前彎／後仰', hipRot: '髖關節旋轉', shoulderRot: '肩關節旋轉', hipShoulderSep: '髖肩分離', ankleDF: '腳踝彎曲角度' },
     short: { s10: '10 米衝刺', s20: '20 米衝刺', cmj: '縱跳', broad: '立定跳遠', ift: '有氧耐力' }
   }
 };
 NAMES['zh-Hans'] = JSON.parse(JSON.stringify(NAMES['zh-Hant']), (k, v) => toHans(v));
-const UNIT = { s: { en: 's', zh: '秒' }, cm: { en: 'cm', zh: 'cm' }, m: { en: 'm', zh: 'm' }, kmh: { en: 'km/h', zh: 'km/h' }, kg: { en: 'kg', zh: 'kg' }, nkg: { en: 'N/kg', zh: 'N/kg' }, none: { en: '', zh: '' }, reps: { en: '', zh: '' } };
+const UNIT = { s: { en: 's', zh: '秒' }, cm: { en: 'cm', zh: 'cm' }, m: { en: 'm', zh: 'm' }, kmh: { en: 'km/h', zh: 'km/h' }, kg: { en: 'kg', zh: 'kg' }, nkg: { en: 'N/kg', zh: 'N/kg' }, none: { en: '', zh: '' }, times: { en: 'reps', zh: '次' }, reps: { en: '', zh: '' } };
 
 // ───────── 圖示（Adam 原版） ─────────
 const S = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">';
@@ -626,6 +626,7 @@ function build(d) {
   addLR('str', N.rot, rec.rotationalThrowL, rec.rotationalThrowR, 'm', 'rThrowAvg', 'rotationalThrowL', 'rotationalThrowR', false, mbSame);
   add1('str', N.serveThrow, rec.servingThrow, 'm', 'servingThrow', 'servingThrow', false, mbSame);
   add1('ball', N.serveSpeed, rec.serveSpeed, 'kmh', '', 'serveSpeed', false);
+  add1('jump', N.doubleUnder, rec.doubleUnder, 'times', '', 'doubleUnder', false);   // 2026-12-10 雙搖跳繩 90 秒（選測）
   add1('str', N.grip, rec.gripStrength, 'kg', 'gripStrength', 'gripStrength', false);
   add1('str', N.gripNd, rec.gripStrengthNd, 'kg', '', 'gripStrengthNd', false);
   add1('jump', N.hop, rec.hop10_5, 'none', '', 'hop10_5', false);
