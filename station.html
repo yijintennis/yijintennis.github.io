@@ -327,7 +327,7 @@ const T1214_STEPS = [
   ['11', '90 秒雙搖', null, '記紙本'],
   ['12', '30-15 IFT', ['ift'], '延到別天就用實際測的那天日期']
 ];
-const MAX_ST = 6;   // 一站可勾的測項上限（只是畫面限制，後台一次可收 500 格）
+const MAX_ST = 99;  // 12/13 Mark：不限制一站可勾的測項數（只是畫面限制，後台一次可收 500 格、送出時每批 400 格）
 const evOn = () => { try { return localStorage.getItem('yj_1214_ev') === '1'; } catch (e) { return false; } };
 const evSet = v => { try { v ? localStorage.setItem('yj_1214_ev', '1') : localStorage.removeItem('yj_1214_ev'); } catch (e) {} };
 // 每一步實際要顯示的欄位（只改畫面；存檔照原本欄位 key）
@@ -355,7 +355,7 @@ function render() {
       ${evOn() ? `<details class="more"${S.more ? ' open' : ''}><summary>完整測項選單（日常用）</summary>` : ''}
       <p class="lbl"${evOn() ? ' style="margin-top:12px"' : ''}>檢測日期</p>
       <div class="row"><input type="date" id="date" value="${S.date}"></div>
-      <p class="lbl" style="margin-top:14px">這一站測哪些項目？（最多 ${MAX_ST} 項）</p>
+      <p class="lbl" style="margin-top:14px">這一站測哪些項目？（可複選，不限項數）</p>
       <div class="chips" id="stChips">${STATIONS.map(s => `<button type="button" class="chip" data-st="${s.id}" aria-pressed="${S.stations.includes(s.id)}">${s.name}</button>`).join('')}</div>
       ${hasMb && !evOn() ? `<p class="lbl" style="margin-top:14px">藥球重量（PR 只跟同重量的人比）</p>
       <select id="mb"><option value="">— 請選擇 —</option>${[1, 2, 3].map(w => `<option value="${w}" ${String(S.mb) === String(w) ? 'selected' : ''}>${w} kg</option>`).join('')}</select>` : ''}
