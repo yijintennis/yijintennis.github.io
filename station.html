@@ -265,17 +265,24 @@ setInterval(() => refresh(true), 30000);
 
 // ───────── 畫面 ─────────
 function curVal(pid, f) { const k = key(pid, f); if (k in queue) return queue[k]; return S.server[k] ? S.server[k].v : ''; }
+// 2026-12-13 12/14 大隊體測固定名單：只篩選畫面（照 ID 卡波次排序）；輸入、寫入、結算、暫存都不變
+const T1214 = ['37','115','123','33','54','121','64','127','118','19','14','20','24','124','68','89','112','116','34','62','59','51','129','131','128','7','53','130','132','133'];
+const T1214_KEY = 'T1214', T1214_LBL = '12/14大隊體測｜30人';
+const t1214Pos = p => T1214.indexOf(String(parseInt(String(p.id), 10)));
+const inGroup = p => S.group === 'all' || (S.group === T1214_KEY ? t1214Pos(p) >= 0 : groupOf(p) === S.group);
+const grpLabel = g => g === 'all' ? '全部' : g === T1214_KEY ? T1214_LBL : g;
 function visiblePlayers() {
   const q = S.q.trim().toLowerCase();
-  return S.players.filter(p => (S.group === 'all' || groupOf(p) === S.group) && (!q || p.name.toLowerCase().includes(q) || String(p.id).includes(q)));
+  const out = S.players.filter(p => inGroup(p) && (!q || p.name.toLowerCase().includes(q) || String(p.id).includes(q)));
+  return S.group === T1214_KEY ? out.sort((a, b) => t1214Pos(a) - t1214Pos(b)) : out;
 }
 function selFields() { const out = []; S.stations.forEach(id => { const s = STATIONS.find(x => x.id === id); if (s) s.f.forEach(f => out.push(f[0])); }); return out; }
 
 function render() {
   const app = document.getElementById('app');
   if (S.tab === 'finish') return renderFinish();
-  const groups = ['all', 'U12', 'U14', 'U14以上'];
-  const gCount = g => g === 'all' ? S.players.length : S.players.filter(p => groupOf(p) === g).length;
+  const groups = ['all', T1214_KEY, 'U12', 'U14', 'U14以上'];
+  const gCount = g => g === 'all' ? S.players.length : g === T1214_KEY ? S.players.filter(p => t1214Pos(p) >= 0).length : S.players.filter(p => groupOf(p) === g).length;
   const hasMb = S.stations.some(id => (STATIONS.find(s => s.id === id) || {}).mb);
   const setup = S.setupOpen || !S.stations.length ? `
     <section class="card">
@@ -287,11 +294,11 @@ function render() {
       <select id="mb"><option value="">— 請選擇 —</option>${[1, 2, 3].map(w => `<option value="${w}" ${String(S.mb) === String(w) ? 'selected' : ''}>${w} kg</option>`).join('')}</select>` : ''}
       ${S.stations.map(id => STATIONS.find(s => s.id === id)).filter(s => s && s.note).map(s => `<p class="hint">${s.name}：${s.note}</p>`).join('')}
       <p class="lbl" style="margin-top:14px">組別</p>
-      <div class="chips" id="grpChips">${groups.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${S.group === g}">${g === 'all' ? '全部' : g}<small>${gCount(g)}</small></button>`).join('')}</div>
+      <div class="chips" id="grpChips">${groups.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${S.group === g}">${grpLabel(g)}<small>${gCount(g)}</small></button>`).join('')}</div>
       ${S.stations.length ? `<p style="margin:16px 0 0"><button type="button" class="btn" id="startBtn" style="width:100%">開始輸入</button></p>` : `<p class="hint">選好項目就可以開始，每一格會自動儲存。</p>`}
     </section>` : `
     <section class="card setup-sum">
-      <b>${S.date}｜${S.stations.map(id => (STATIONS.find(s => s.id === id) || {}).name).join('、')}${hasMb && S.mb ? `（${S.mb} kg 藥球）` : ''}｜${S.group === 'all' ? '全部' : S.group}</b>
+      <b>${S.date}｜${S.stations.map(id => (STATIONS.find(s => s.id === id) || {}).name).join('、')}${hasMb && S.mb ? `（${S.mb} kg 藥球）` : ''}｜${grpLabel(S.group)}</b>
       <button type="button" class="link" id="editSetup">更改</button>
     </section>`;
   const list = S.setupOpen && !S.stations.length ? '' : `
