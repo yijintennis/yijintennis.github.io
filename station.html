@@ -13,20 +13,20 @@
   憑證：網頁端沿用 localStorage yj_token；App 開啟時用 #tk=… 帶入。
 -->
 <style>
-:root{--g:#163E30;--g2:#1f5a3f;--lime:#D8EF5F;--bg:#F3F6F1;--card:#fff;--ink:#13261e;--mut:#5b6e64;--line:#e2e9e2;--warn:#b45309;--bad:#c62828;--ok:#188052}
+:root{--g:#163E30;--g2:#1f5a3f;--lime:#D8EF5F;--bg:#F5F3EE;--card:#fff;--ink:#13261e;--mut:#5b6e64;--line:#e2e9e2;--warn:#b45309;--bad:#c62828;--ok:#188052}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit}
-.top{position:sticky;top:0;z-index:20;background:var(--g);color:#fff;padding:10px 16px calc(10px);padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
-.top a{color:#fff;text-decoration:none;font-size:22px;line-height:1;padding:4px 8px 4px 0}
+.top{position:sticky;top:0;z-index:20;background:#fff;color:var(--g);border-bottom:1px solid var(--line);padding:10px 16px calc(10px);padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.top a{color:var(--g);text-decoration:none;font-size:22px;line-height:1;padding:4px 8px 4px 0}
 .top h1{font-size:17px;margin:0;flex:1;font-weight:700}
 .sync{font-size:12px;border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.15);white-space:nowrap}
-.sync.ok{background:rgba(216,239,95,.25);color:var(--lime)}.sync.busy{background:rgba(255,255,255,.2)}.sync.off{background:#f4a67a;color:#4a1a00}
+.sync{font-weight:800;font-size:13px}.sync.ok{background:#e6f4ea;color:var(--ok)}.sync.busy{background:#fff4d6;color:#8a5a00}.sync.off{background:#f4a67a;color:#4a1a00}
 .tabs{position:sticky;top:52px;z-index:19;display:flex;background:#fff;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;border:0;background:none;padding:12px 8px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
 .tabs button[aria-selected=true]{color:var(--g);border-bottom-color:var(--g)}
 .tabs .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#e9f2e7;color:var(--g);font-size:12px;margin-left:4px}
-main{max-width:860px;margin:0 auto;padding:12px 16px 120px}
+main{max-width:1280px;margin:0 auto;padding:12px 16px 120px}
 .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(22,62,48,.08);margin-bottom:12px}
 .lbl{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 6px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -37,6 +37,39 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 .chip small{opacity:.7;margin-left:4px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
 .setup-sum{display:flex;align-items:center;gap:10px}
+.ev .evh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ev .evh b{flex:1;font-size:18px;color:var(--g)}
+.evd{border-radius:12px;padding:10px 12px;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.evd.ok{background:#e6f4ea;color:var(--ok)}.evd.bad{background:#fdecea;color:var(--bad)}.evd .btn{min-height:40px;padding:8px 14px}
+.steps{display:flex;flex-direction:column;gap:6px}
+.step{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #cfdacf;background:#fff;border-radius:12px;padding:10px 12px;min-height:48px;color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.step i{font-style:normal;font-weight:800;min-width:34px;height:34px;border-radius:50%;background:#eef3ec;display:flex;align-items:center;justify-content:center;font-size:13px}
+.step span{flex:1;font-weight:700}.step small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
+.step.on{border-color:var(--g);background:#eef6e6;box-shadow:inset 0 0 0 1.5px var(--g)}.step.on i{background:var(--g);color:#fff}
+.step.paper{cursor:default;background:#f7f7f5;color:var(--mut)}.step.paper em{font-style:normal;font-size:12px;font-weight:800;background:#ffe9c7;color:#8a4b00;border-radius:999px;padding:3px 10px}
+.wb{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(22,62,48,.08)}
+.wb1{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.wb1 h2{margin:0;font-size:20px;color:var(--g);flex:1;min-width:220px}
+.pill{border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;background:#eef1ec;color:var(--ink);white-space:nowrap}.pill.ok{background:#e6f4ea;color:var(--ok)}.pill.bad{background:#fdecea;color:var(--bad)}
+.pill .btn{min-height:34px;padding:4px 12px;margin-left:8px;font-size:14px}
+.wbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ws{border:1.5px solid #d6ddd5;background:#fff;border-radius:12px;padding:6px 10px;min-height:52px;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font:inherit;line-height:1.15}
+.ws b{font-size:17px}.ws small{font-size:11px;color:var(--mut);max-width:96px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws.on{background:var(--g);border-color:var(--g);color:#fff}.ws.on small{color:#e7f1d0}
+.ws.paper{background:#f6f4ef;border-style:dashed;cursor:default;color:#8a7a5c}.ws.paper small{color:#a0602a;font-weight:800}
+.wb2{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.seg{display:flex;border:1.5px solid var(--g);border-radius:12px;overflow:hidden}.seg button{border:0;background:#fff;color:var(--g);font-weight:800;padding:10px 16px;min-height:48px;font-size:16px;cursor:pointer}.seg button+button{border-left:1.5px solid var(--g)}.seg button[aria-pressed=true]{background:var(--g);color:#fff}
+.now{flex:1;min-width:240px}.now b{font-size:19px;display:block}.now small{color:var(--mut);font-size:14px}
+.cnt2{display:flex;gap:10px}.cnt2 div{background:#f3f6f1;border-radius:12px;padding:6px 14px;text-align:center;min-width:92px}.cnt2 b{display:block;font-size:26px;line-height:1.1}.cnt2 small{font-size:12px;color:var(--mut)}.cnt2 .left b{color:#b45309}
+.wb3{display:flex;align-items:center;gap:10px;margin-top:10px}
+.evlist .p{grid-template-columns:230px 1fr;padding:12px 16px}
+.evlist .p.cur{background:#fffbea}
+.evlist .nm{font-size:21px}.evlist .nm .id{display:inline-block;background:var(--g);color:#fff;border-radius:8px;padding:1px 8px;font-size:14px;margin-right:8px;vertical-align:2px}
+.evlist .nm small{font-size:13px;margin-top:4px}.tag{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-right:4px;background:#eef1ec;color:var(--ink)}.tag.u14{background:#e3eefc;color:#1d4f91}.tag.left{background:#fde7d3;color:#8a3c00}
+.evlist .cells{display:grid;grid-template-columns:repeat(var(--n),minmax(104px,1fr));justify-content:stretch}
+.evlist .cell span{font-size:13px;font-weight:700;color:var(--ink)}.evlist .cell input{width:100%;height:54px;font-size:21px}
+.evlist .cell .na{height:54px;border-radius:10px;background:#f1f1ee;color:#9a9a92;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.evlist .tog{width:100%;height:54px}
+.foot .btn{min-height:56px;font-size:17px}.foot.evf .prog{font-size:16px}.foot.evf .prog b{font-size:20px}
+@media (max-width:900px){.evlist .p{grid-template-columns:1fr}.evlist .cells{justify-content:stretch}.wb{top:96px}}
+details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}details.more summary{cursor:pointer;font-weight:700;color:var(--mut)}
 .setup-sum b{flex:1}
 .link{border:0;background:none;color:var(--g);font-weight:700;text-decoration:underline;cursor:pointer;padding:6px}
 .search{width:100%;border:1px solid #cfdacf;border-radius:10px;padding:10px 12px;min-height:44px;margin-bottom:10px}
@@ -92,6 +125,9 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 <main id="app"><div class="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
 <div class="foot" id="foot" hidden>
   <div class="prog"><span id="progTxt"></span><div class="bar"><i id="progBar"></i></div></div>
+  <button class="btn ghost" id="ftPrev" type="button" hidden>‹ 上一步</button>
+  <button class="btn lime" id="ftGo" type="button" hidden>下一位未完成</button>
+  <button class="btn ghost" id="ftNext" type="button" hidden>下一步 ›</button>
   <button class="btn ghost" id="goFinish" type="button">去完成 ›</button>
 </div>
 <div class="toast" id="toast"></div>
@@ -268,39 +304,84 @@ function curVal(pid, f) { const k = key(pid, f); if (k in queue) return queue[k]
 // 2026-12-13 12/14 大隊體測固定名單：只篩選畫面（照 ID 卡波次排序）；輸入、寫入、結算、暫存都不變
 const T1214 = ['37','115','123','33','54','121','64','127','118','19','14','20','24','124','68','89','112','116','34','62','59','51','129','131','128','7','53','130','132','133'];
 const T1214_KEY = 'T1214', T1214_LBL = '12/14大隊體測｜30人';
+const T1214_W = { T1214W1: 1, T1214W2: 2, T1214W3: 3 };   // 第 N 波＝ID 卡順序每 10 人
 const t1214Pos = p => T1214.indexOf(String(parseInt(String(p.id), 10)));
-const inGroup = p => S.group === 'all' || (S.group === T1214_KEY ? t1214Pos(p) >= 0 : groupOf(p) === S.group);
-const grpLabel = g => g === 'all' ? '全部' : g === T1214_KEY ? T1214_LBL : g;
+const inT1214 = (p, g) => { const i = t1214Pos(p); return i >= 0 && (g === T1214_KEY || Math.floor(i / 10) + 1 === T1214_W[g]); };
+const isT1214 = g => g === T1214_KEY || !!T1214_W[g];
+const inGroup = p => S.group === 'all' || (isT1214(S.group) ? inT1214(p, S.group) : groupOf(p) === S.group);
+const grpLabel = g => g === 'all' ? '全部' : g === T1214_KEY ? T1214_LBL : T1214_W[g] ? '第 ' + T1214_W[g] + ' 波' : g;
+// 12/14 大隊全面體能檢測：12 步驟流程（照 v4.4 09 教練詳細流程）；st＝要勾的現有測項，null＝紙本
+const T1214_DATE = '2026-12-14';
+const T1214_STEPS = [
+  ['1', '身高、體重、坐高、握力', ['body', 'grip'], '坐高只量未滿 14 歲（ID 卡標「坐高」的 8 位）'],
+  ['2', '腿長、臂長', ['body'], '填「腿長」格；臂長只記紙本'],
+  ['3', '大頭照、靜態拍照、前彎後仰錄影', null, '紙本拍攝勾選表'],
+  ['4', '活動度：踝、肩、髖、肩髖分離', ['mob'], ''],
+  ['5a', '不擺臂跳、擺臂跳、立定跳遠', ['cmjna', 'cmj', 'broad'], '做完再選 5b'],
+  ['5b', '滑冰者跳', ['lat'], '＝分站頁的「側向跳」'],
+  ['6', '20 公尺衝刺', ['s20'], ''],
+  ['7', '反應式 5-10-5', ['a515r'], '本次先測反應式'],
+  ['8', '非反應式 5-10-5＋蜘蛛跑', ['a515', 'spider'], '紙本寫每人先測哪一項'],
+  ['9', '藥球轉體投擲、藥球發球拋擲', ['rot', 'serve'], '先選這一輪的球重再開始'],
+  ['10', '伏地挺身 → 引體向上（做不到改直臂懸垂）', null, '全部記紙本'],
+  ['11', '90 秒雙搖', null, '記紙本'],
+  ['12', '30-15 IFT', ['ift'], '延到別天就用實際測的那天日期']
+];
+const MAX_ST = 6;   // 一站可勾的測項上限（只是畫面限制，後台一次可收 500 格）
+const evOn = () => { try { return localStorage.getItem('yj_1214_ev') === '1'; } catch (e) { return false; } };
+const evSet = v => { try { v ? localStorage.setItem('yj_1214_ev', '1') : localStorage.removeItem('yj_1214_ev'); } catch (e) {} };
+// 每一步實際要顯示的欄位（只改畫面；存檔照原本欄位 key）
+const STEP_FIELDS = { '1': ['height', 'weight', 'sittingHeight', 'gripStrength', 'gripStrengthNd'], '2': ['legLength'] };
+const EVW = () => evOn() && !S.setupOpen;   // 12/14 工作台畫面
+const u14 = p => { const a = ageAt(p.birthday, S.date); return a != null && a < 14; };
+const fieldOk = (p, f) => !(evOn() && f === 'sittingHeight' && !u14(p));   // 坐高只量未滿 14 歲；其他人顯示「不適用」
+const curStep = () => T1214_STEPS.find(s => s[2] && S.stations.join() === s[2].join());
 function visiblePlayers() {
   const q = S.q.trim().toLowerCase();
   const out = S.players.filter(p => inGroup(p) && (!q || p.name.toLowerCase().includes(q) || String(p.id).includes(q)));
-  return S.group === T1214_KEY ? out.sort((a, b) => t1214Pos(a) - t1214Pos(b)) : out;
+  return isT1214(S.group) ? out.sort((a, b) => t1214Pos(a) - t1214Pos(b)) : out;
 }
-function selFields() { const out = []; S.stations.forEach(id => { const s = STATIONS.find(x => x.id === id); if (s) s.f.forEach(f => out.push(f[0])); }); return out; }
+function selFields() { if (evOn()) { const cs = curStep(); if (cs && STEP_FIELDS[cs[0]]) return STEP_FIELDS[cs[0]].slice(); } const out = []; S.stations.forEach(id => { const s = STATIONS.find(x => x.id === id); if (s) s.f.forEach(f => out.push(f[0])); }); return out; }
 
 function render() {
   const app = document.getElementById('app');
   if (S.tab === 'finish') return renderFinish();
-  const groups = ['all', T1214_KEY, 'U12', 'U14', 'U14以上'];
-  const gCount = g => g === 'all' ? S.players.length : g === T1214_KEY ? S.players.filter(p => t1214Pos(p) >= 0).length : S.players.filter(p => groupOf(p) === g).length;
+  const groups = ['all', T1214_KEY, 'T1214W1', 'T1214W2', 'T1214W3', 'U12', 'U14', 'U14以上'];
+  const gCount = g => g === 'all' ? S.players.length : isT1214(g) ? S.players.filter(p => inT1214(p, g)).length : S.players.filter(p => groupOf(p) === g).length;
   const hasMb = S.stations.some(id => (STATIONS.find(s => s.id === id) || {}).mb);
   const setup = S.setupOpen || !S.stations.length ? `
     <section class="card">
-      <p class="lbl">檢測日期</p>
+      ${evOn() ? evHTML() : `<button type="button" class="btn lime" id="evIn" style="width:100%;margin-bottom:14px">12/14 大隊全面體能檢測 ›</button>`}
+      ${evOn() ? `<details class="more"${S.more ? ' open' : ''}><summary>完整測項選單（日常用）</summary>` : ''}
+      <p class="lbl"${evOn() ? ' style="margin-top:12px"' : ''}>檢測日期</p>
       <div class="row"><input type="date" id="date" value="${S.date}"></div>
-      <p class="lbl" style="margin-top:14px">這一站測哪些項目？（最多 3 項）</p>
+      <p class="lbl" style="margin-top:14px">這一站測哪些項目？（最多 ${MAX_ST} 項）</p>
       <div class="chips" id="stChips">${STATIONS.map(s => `<button type="button" class="chip" data-st="${s.id}" aria-pressed="${S.stations.includes(s.id)}">${s.name}</button>`).join('')}</div>
-      ${hasMb ? `<p class="lbl" style="margin-top:14px">藥球重量（PR 只跟同重量的人比）</p>
+      ${hasMb && !evOn() ? `<p class="lbl" style="margin-top:14px">藥球重量（PR 只跟同重量的人比）</p>
       <select id="mb"><option value="">— 請選擇 —</option>${[1, 2, 3].map(w => `<option value="${w}" ${String(S.mb) === String(w) ? 'selected' : ''}>${w} kg</option>`).join('')}</select>` : ''}
       ${S.stations.map(id => STATIONS.find(s => s.id === id)).filter(s => s && s.note).map(s => `<p class="hint">${s.name}：${s.note}</p>`).join('')}
       <p class="lbl" style="margin-top:14px">組別</p>
-      <div class="chips" id="grpChips">${groups.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${S.group === g}">${grpLabel(g)}<small>${gCount(g)}</small></button>`).join('')}</div>
+      <div class="chips" id="grpChips">${groups.filter(g => !evOn() || !isT1214(g)).map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${S.group === g}">${grpLabel(g)}<small>${gCount(g)}</small></button>`).join('')}</div>
+      ${evOn() ? '</details>' : ''}
       ${S.stations.length ? `<p style="margin:16px 0 0"><button type="button" class="btn" id="startBtn" style="width:100%">開始輸入</button></p>` : `<p class="hint">選好項目就可以開始，每一格會自動儲存。</p>`}
     </section>` : `
     <section class="card setup-sum">
-      <b>${S.date}｜${S.stations.map(id => (STATIONS.find(s => s.id === id) || {}).name).join('、')}${hasMb && S.mb ? `（${S.mb} kg 藥球）` : ''}｜${grpLabel(S.group)}</b>
+      <b>${evOn() && curStep() ? '第 ' + curStep()[0] + ' 步｜' : ''}${S.date}｜${S.stations.map(id => (STATIONS.find(s => s.id === id) || {}).name).join('、')}${hasMb && S.mb ? `（${S.mb} kg 藥球）` : ''}｜${grpLabel(S.group)}</b>
       <button type="button" class="link" id="editSetup">更改</button>
     </section>`;
+  const needMb = S.stations.some(id => (STATIONS.find(s => s.id === id) || {}).mb) && !S.mb;
+  if (EVW()) {
+    const cs = curStep();
+    const body = !cs ? '<div class="card empty">請先點上面的步驟（1～12）。橘色虛線的是紙本步驟，不用平板。</div>'
+      : needMb ? '<div class="card empty"><b>第 9 步：請先在上面選這一輪實際用的藥球重量</b><br>選好才會出現球員</div>'
+      : `<input class="search" id="q" type="search" placeholder="搜尋姓名或 Player ID" value="${esc(S.q)}">
+    <div class="list evlist" id="list">${visiblePlayers().map(rowHTML).join('') || '<div class="empty">這個名單沒有球員</div>'}</div>`;
+    app.innerHTML = wbHTML() + body;
+    bindEnter(); paintValues(); updateCounts();
+    const ft = document.getElementById('foot'); ft.hidden = !cs || needMb; ft.classList.add('evf');
+    return;
+  }
+  document.getElementById('foot').classList.remove('evf');
   const list = S.setupOpen && !S.stations.length ? '' : `
     <input class="search" id="q" type="search" placeholder="搜尋姓名或編號" value="${esc(S.q)}">
     <div class="list" id="list">${visiblePlayers().map(rowHTML).join('') || '<div class="empty">這個組別沒有球員</div>'}</div>
@@ -311,7 +392,65 @@ function render() {
   document.getElementById('foot').hidden = !S.stations.length || S.setupOpen;
 }
 
+function wbHTML() {
+  const cs = curStep(), dOk = S.date === T1214_DATE, n = S.players.filter(p => t1214Pos(p) >= 0).length;
+  const hasMb = S.stations.some(id => (STATIONS.find(s => s.id === id) || {}).mb);
+  const gs = [[T1214_KEY, '全體 30 人'], ['T1214W1', '第 1 波'], ['T1214W2', '第 2 波'], ['T1214W3', '第 3 波']];
+  const short = { '1': '身高體重握力', '2': '腿長臂長', '3': '拍照錄影', '4': '活動度', '5a': '三種跳', '5b': '滑冰者跳', '6': '20m 衝刺', '7': '反應式', '8': '5-10-5＋蜘蛛', '9': '藥球', '10': '伏地挺身', '11': '雙搖', '12': '30-15 IFT' };
+  return `<section class="wb">
+    <div class="wb1"><h2>12/14 大隊全面體能檢測</h2>
+      <span class="pill ${dOk ? 'ok' : 'bad'}">${dOk ? '✓ 檢測日期 2026/12/14' : `⚠️ 日期是 ${S.date}，不是 12/14<button type="button" class="btn lime" id="wbDate">改成 12/14</button>`}</span>
+      <span class="pill">參加 ${n} 人</span>
+      <button type="button" class="link" id="wbOpen">更多設定</button></div>
+    <div class="wbs">${T1214_STEPS.map((s, i) => s[2]
+      ? `<button type="button" class="ws${cs === s ? ' on' : ''}" data-step="${i}"><b>${s[0]}</b><small>${short[s[0]]}</small></button>`
+      : `<div class="ws paper" title="${esc(s[1])}"><b>${s[0]}</b><small>紙本</small></div>`).join('')}</div>
+    <div class="wb2">
+      <div class="seg">${gs.map(g => `<button type="button" data-g="${g[0]}" aria-pressed="${S.group === g[0]}">${g[1]}</button>`).join('')}</div>
+      <div class="now">${cs ? `<b>第 ${cs[0]} 步：${esc(cs[1])}</b><small>${esc(cs[3] || '')}${cs[0] === '12' ? '' : ''}</small>` : '<b>選一個步驟開始</b><small>依 1 → 12 順序；第 3、10、11 步記紙本</small>'}</div>
+      ${cs ? `<div class="cnt2"><div><b id="wbDone">0</b><small>已完成</small></div><div class="left"><b id="wbLeft">0</b><small>還沒完成</small></div></div>` : ''}
+    </div>
+    ${hasMb ? `<div class="wb3"><b>藥球重量（這一輪實際用的球）</b><select id="wbMb"><option value="">— 請選擇 —</option>${[1, 2, 3].map(w => `<option value="${w}" ${String(S.mb) === String(w) ? 'selected' : ''}>${w} kg</option>`).join('')}</select></div>` : ''}
+  </section>`;
+}
+
+function rowEV(p) {
+  const done = S.status[p.id], fs = selFields(), hand = String(p.dominantHand || '').trim();
+  const hn = /左/.test(hand) ? '左' : /右/.test(hand) ? '右' : '';
+  const cells = fs.map(f => {
+    const d = FIELD[f];
+    let lb = d.label + (d.unit ? ' ' + d.unit : '');
+    if (f === 'gripStrength') lb = '握力 慣用手' + (hn ? '（' + hn + '）' : '') + ' kg';
+    if (f === 'gripStrengthNd') lb = '握力 非慣用' + (hn ? '（' + (hn === '右' ? '左' : '右') + '）' : '') + ' kg';
+    if (!fieldOk(p, f)) return `<div class="cell"><span>${lb}</span><div class="na">不適用</div></div>`;
+    if (f.startsWith('mobility.')) return `<div class="cell"><span>${d.label}</span><button type="button" class="tog" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}>–</button></div>`;
+    return `<div class="cell"><span>${lb}</span><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}><em></em></div>`;
+  }).join('');
+  const tags = (hn === '左' ? '<span class="tag left">左手</span>' : hn ? '<span class="tag">右手</span>' : '') + (u14(p) ? '<span class="tag u14">未滿 14 歲</span>' : '');
+  return `<div class="p${done ? ' done' : ''}" data-row="${p.id}"><div class="nm"><span class="id">ID ${esc(String(parseInt(p.id, 10) || p.id))}</span>${esc(p.name)}<small>${done ? '✓ 已完成 ' + esc(done) : tags + (p.gender ? esc(p.gender) : '')}</small></div><div class="cells" style="--n:${fs.length}">${cells}</div></div>`;
+}
+
+function evHTML() {
+  const gs = [T1214_KEY, 'T1214W1', 'T1214W2', 'T1214W3'], cs = curStep();
+  const hasMb = S.stations.some(id => (STATIONS.find(s => s.id === id) || {}).mb);
+  const dOk = S.date === T1214_DATE;
+  return `<div class="ev">
+    <div class="evh"><b>12/14 大隊全面體能檢測</b><button type="button" class="link" id="evOut">回一般模式</button></div>
+    <div class="evd ${dOk ? 'ok' : 'bad'}">${dOk ? '✓ 檢測日期 2026/12/14' : `⚠️ 目前檢測日期是 ${S.date}，不是 2026/12/14 <button type="button" class="btn lime" id="evDate">改成 2026/12/14</button>`}</div>
+    <p class="hint">第 12 步 30-15 IFT 如果延到別天，請用實際測的那天日期（在下方「完整測項選單」改日期）。</p>
+    <p class="lbl" style="margin-top:12px">名單</p>
+    <div class="chips" id="evGrp">${gs.map(g => `<button type="button" class="chip" data-g="${g}" aria-pressed="${S.group === g}">${g === T1214_KEY ? '全體 30 人' : grpLabel(g)}<small>${S.players.filter(p => inT1214(p, g)).length}</small></button>`).join('')}</div>
+    <p class="lbl" style="margin-top:12px">檢測流程（點這一步，測項會自動勾好）</p>
+    <div class="steps">${T1214_STEPS.map((s, i) => s[2]
+      ? `<button type="button" class="step${cs === s ? ' on' : ''}" data-step="${i}"><i>${s[0]}</i><span>${s[1]}${s[3] ? `<small>${s[3]}</small>` : ''}</span></button>`
+      : `<div class="step paper"><i>${s[0]}</i><span>${s[1]}<small>${s[3]}</small></span><em>紙本</em></div>`).join('')}</div>
+    ${hasMb ? `<p class="lbl" style="margin-top:12px">藥球重量（這一輪實際用的球，PR 只跟同重量的人比）</p>
+    <select id="mb"><option value="">— 請選擇 —</option>${[1, 2, 3].map(w => `<option value="${w}" ${String(S.mb) === String(w) ? 'selected' : ''}>${w} kg</option>`).join('')}</select>` : ''}
+  </div>`;
+}
+
 function rowHTML(p) {
+  if (EVW()) return rowEV(p);
   const done = S.status[p.id];
   const g = groupOf(p);
   const cells = selFields().map(f => {
@@ -353,10 +492,14 @@ function updateCounts() {
   const vis = visiblePlayers(), fields = selFields().filter(f => !f.startsWith('mobility.'));
   const useF = fields.length ? fields : selFields();
   let filled = 0;
-  vis.forEach(p => { if (useF.every(f => curVal(p.id, f) !== '') || S.status[p.id]) filled++; });
+  vis.forEach(p => { if (useF.filter(f => fieldOk(p, f)).every(f => curVal(p.id, f) !== '') || S.status[p.id]) filled++; });
   const total = vis.length;
   const pt = document.getElementById('progTxt');
-  if (pt) { pt.innerHTML = `這一站 <b>${filled}/${total}</b> 人填完`; document.getElementById('progBar').style.width = total ? (filled / total * 100) + '%' : 0; }
+  const wd = document.getElementById('wbDone'), wl = document.getElementById('wbLeft');
+  if (wd) { wd.textContent = filled; wl.textContent = total - filled; }
+  const ev = EVW();
+  ['ftPrev', 'ftNext', 'ftGo'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = !ev; });
+  if (pt) { pt.innerHTML = ev ? `${grpLabel(S.group)}：已完成 <b>${filled}</b> 人｜還沒完成 <b style="color:#b45309">${total - filled}</b> 人` : `這一站 <b>${filled}/${total}</b> 人填完`; document.getElementById('progBar').style.width = total ? (filled / total * 100) + '%' : 0; }
   document.getElementById('finCnt').textContent = pendingPlayers().length;
 }
 function pendingPlayers() {
@@ -366,19 +509,33 @@ function pendingPlayers() {
   return S.players.filter(p => ids.has(p.id));
 }
 
+function changeDate(v) {
+  if (Object.keys(queue).length) { toast('還有沒上傳的格子，先等「已同步」再換日期'); return false; }
+  S.date = v; queue = LS(qKey()) || {}; savePref(); S.loaded = false;
+  document.getElementById('app').innerHTML = '<div class="list"><div class="skel"></div><div class="skel"></div></div>'; loadAll();
+  return true;
+}
 function bindEnter() {
   const d = document.getElementById('date');
   if (d) d.onchange = () => {
-    if (Object.keys(queue).length) { toast('還有沒上傳的格子，先等「已同步」再換日期'); d.value = S.date; return; }
-    S.date = d.value || todayTPE(); queue = LS(qKey()) || {}; savePref(); S.loaded = false;
-    document.getElementById('app').innerHTML = '<div class="list"><div class="skel"></div><div class="skel"></div></div>'; loadAll();
+    if (!changeDate(d.value || todayTPE())) d.value = S.date;
   };
   document.querySelectorAll('#stChips [data-st]').forEach(b => b.onclick = () => {
     const id = b.dataset.st, i = S.stations.indexOf(id);
     if (i >= 0) S.stations.splice(i, 1);
-    else { if (S.stations.length >= 3) { toast('一站最多 3 項'); return; } S.stations.push(id); }
+    else { if (S.stations.length >= MAX_ST) { toast('一站最多 ' + MAX_ST + ' 項'); return; } S.stations.push(id); }
     savePref(); render();
   });
+  document.querySelectorAll('.steps [data-step]').forEach(b => b.onclick = () => { S.stations = T1214_STEPS[+b.dataset.step][2].slice(); if (!isT1214(S.group)) S.group = T1214_KEY; savePref(); render(); });
+  document.querySelectorAll('#evGrp [data-g]').forEach(b => b.onclick = () => { S.group = b.dataset.g; savePref(); render(); });
+  const ei = document.getElementById('evIn'); if (ei) ei.onclick = () => { evSet(1); if (!isT1214(S.group)) S.group = T1214_KEY; if (!curStep()) S.stations = []; S.setupOpen = false; savePref(); render(); window.scrollTo(0, 0); };
+  const dm = document.querySelector('details.more'); if (dm) dm.ontoggle = () => { S.more = dm.open; };
+  const eo = document.getElementById('evOut'); if (eo) eo.onclick = () => { evSet(0); render(); };
+  document.querySelectorAll('#evDate,#wbDate').forEach(b => b.onclick = () => changeDate(T1214_DATE));
+  document.querySelectorAll('.wbs [data-step]').forEach(b => b.onclick = () => { S.stations = T1214_STEPS[+b.dataset.step][2].slice(); savePref(); render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('.seg [data-g]').forEach(b => b.onclick = () => { S.group = b.dataset.g; savePref(); render(); });
+  const wm = document.getElementById('wbMb'); if (wm) wm.onchange = () => { S.mb = wm.value; savePref(); render(); };
+  const wo = document.getElementById('wbOpen'); if (wo) wo.onclick = () => { S.setupOpen = true; render(); window.scrollTo(0, 0); };
   document.querySelectorAll('#grpChips [data-g]').forEach(b => b.onclick = () => { S.group = b.dataset.g; savePref(); render(); });
   const mb = document.getElementById('mb'); if (mb) mb.onchange = () => { S.mb = mb.value; savePref(); };
   const sb = document.getElementById('startBtn'); if (sb) sb.onclick = () => {
@@ -483,6 +640,26 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   if (S.tab === 'finish') { refresh(true); renderFinish(); } else render();
   window.scrollTo(0, 0);
 });
+function stepMove(d) {
+  const L = T1214_STEPS.map((s, i) => [s, i]).filter(x => x[0][2]), cs = curStep();
+  let k = L.findIndex(x => x[0] === cs) + d;
+  if (!cs) k = 0;
+  if (k < 0 || k >= L.length) { toast(d > 0 ? '已經是最後一步' : '已經是第一步'); return; }
+  const from = cs ? +cs[0] || 0 : 0, to = +L[k][0][0] || parseInt(L[k][0][0], 10);
+  S.stations = L[k][0][2].slice(); savePref(); render(); window.scrollTo(0, 0);
+  const lo = Math.min(from, to), hi = Math.max(from, to), skip = ['3', '10', '11'].filter(x => +x > lo && +x < hi);
+  if (skip.length) toast('第 ' + skip.join('、') + ' 步是紙本，記得在紙本完成', 3000);
+}
+document.getElementById('ftPrev').onclick = () => stepMove(-1);
+document.getElementById('ftNext').onclick = () => stepMove(1);
+document.getElementById('ftGo').onclick = () => {
+  const rows = [...document.querySelectorAll('#list [data-row]')];
+  for (const r of rows) {
+    const e = [...r.querySelectorAll('input:not(:disabled)')].find(x => x.value === '');
+    if (e) { document.querySelectorAll('.p.cur').forEach(x => x.classList.remove('cur')); r.classList.add('cur'); e.focus(); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  }
+  toast('這個名單這一步都填完了');
+};
 document.getElementById('goFinish').onclick = () => document.querySelector('.tabs [data-tab=finish]').click();
 window.loadAll = loadAll;
 loadAll();
