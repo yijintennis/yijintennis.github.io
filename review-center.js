@@ -18,6 +18,23 @@
   const e = s => esc(s);
   const num = v => { const s = String(v == null ? '' : v).trim(); return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null; };
 
+  // 12/14 P0-3 測試條件：條件不同或不明 → 只顯示原始成績，不算進退步（原始成績照存，不影響匯入）
+  const puUnit = v => /秒|s\b|sec/i.test(String(v || '')) ? '秒' : /次|rep/i.test(String(v || '')) ? '次' : '';
+  const puNum = v => { const m = String(v == null ? '' : v).match(/^\s*(-?\d+(?:\.\d+)?)/); return m ? m[1] : ''; };
+  function condDiff(f, p, prev) {
+    if (MB_F[f]) {
+      const cm = p.cur.mbWeight ? num(p.cur.mbWeight.v) : null, pm = num(prev.mb);
+      if (pm == null) return '上次藥球重量沒有紀錄（這次 ' + (cm == null ? '未填' : cm + ' kg') + '）';
+      if (cm == null) return '這次藥球重量沒填（上次 ' + pm + ' kg）';
+      if (cm !== pm) return '藥球重量不同：上次 ' + pm + ' kg、這次 ' + cm + ' kg';
+    }
+    if (f === 'pullUp') {
+      const cu = puUnit(p.cur.pullUp && p.cur.pullUp.v) || '次', pu = puUnit(prev.pu || prev.pum) || (puUnit(prev.v) || '');
+      if (!pu) return '上次引體的計法（次數／懸垂秒數）沒有紀錄';
+      if (cu !== pu) return '測法不同：上次' + (pu === '秒' ? '懸垂秒數' : '引體次數') + '、這次' + (cu === '秒' ? '懸垂秒數' : '引體次數');
+    }
+    return '';
+  }
   function info(f) {
     const m = f.match(/^mobility\.(\w+)\.(L|R|v)$/);
     if (m) return { label: (MOBN[m[1]] || m[1]) + (m[2] === 'v' ? '' : m[2] === 'L' ? ' 左' : ' 右'), unit: '', st: '活動度', mob: true };
@@ -41,12 +58,11 @@
       if (prev) { if (out.cur === out.prev) { out.diff = '持平'; } else if (out.cur === 'pass') { out.diff = '進步'; out.cls = 'up'; } else { out.diff = '退步'; out.cls = 'dn'; } }
       return out;
     }
-    const a = num(out.cur), b = num(out.prev), dir = DIR[f] || 0;
+    const a = num(f === 'pullUp' ? puNum(out.cur) : out.cur), b = num(f === 'pullUp' ? puNum(out.prev) : out.prev), dir = DIR[f] || 0;
     if (a != null && I.range && (a < I.range[0] || a > I.range[1])) out.flags.push('超出合理範圍 ' + I.range[0] + '～' + I.range[1]);
     if (a != null && batch[f]) { const [med, mad] = batch[f]; if (mad > 0 && Math.abs(a - med) / (1.4826 * mad) > 3.5) out.flags.push('跟同場差很多（中位數 ' + fmt(med) + '）'); }
     if (!prev || a == null || b == null) return out;
-    if (MB_F[f] && prev.mb && p.cur.mbWeight && num(prev.mb) !== num(p.cur.mbWeight.v)) { out.diff = '球重不同（上次 ' + prev.mb + ' kg）不比較'; out.cls = 'na'; return out; }
-    if (f === 'pullUp' && (prev.pum || 'reps') !== ((p.cur.pullUpMode || {}).v || 'reps')) { out.diff = '測法不同不比較'; out.cls = 'na'; return out; }
+    const why = condDiff(f, p, prev); if (why) { out.diff = '測試條件不同，暫不比較'; out.cond = why; out.cls = 'na'; return out; }
     const d = Math.round((a - b) * 1000) / 1000, pct = b ? (a - b) / b * 100 : 0;
     out.pct = Math.round(pct * 10) / 10;
     if (dir === -1 && I.unit === '秒') out.diff = d === 0 ? '持平' : (d > 0 ? '慢 ' : '快 ') + fmt(Math.abs(d)) + ' 秒';
@@ -62,18 +78,21 @@
     const D = R.data; if (!D) return null;
     const SI = S.sessInfo || {};
     // 沒有場次名單（正式版依日期模式）：預計＝目前名單篩選（例如「12/14大隊體測｜30人」）；篩選「全部」時只算今天有資料的人，不把整個學院名單當成待測
-    const planned = (SI.players && SI.players.length ? SI.players : (typeof inGroup === 'function' && S.group && S.group !== 'all' ? (S.players || []).filter(inGroup) : [])).map(x => String(x && typeof x === 'object' ? x.id : x));   // 場次名單是 {id,name} 物件
-    const byId = {}; D.players.forEach(p => { byId[p.id] = p; });
-    const all = new Set(); D.players.forEach(p => Object.keys(p.cur).forEach(f => { if (!SYS[f]) all.add(f); }));
+    // 12/14 第一批：預排名單（26 預計檢測）＋教練確認過的歸屬才算本場；名單外＝待確認、個人檢測，都不進本場統計／待補測
+    const GP = D.players.filter(p => !p.scope || p.scope === 'group'), side = D.players.filter(p => p.scope && p.scope !== 'group');
+    const plan0 = D.plan && D.plan.ids && D.plan.ids.length && !S.sess ? [...new Set(D.plan.ids.concat(GP.map(p => p.id)).map(x => String(+x || x)))] : null;
+    const planned = (SI.players && SI.players.length ? SI.players : plan0 || (typeof inGroup === 'function' && S.group && S.group !== 'all' ? (S.players || []).filter(inGroup) : [])).map(x => String(x && typeof x === 'object' ? x.id : x));   // 場次名單是 {id,name} 物件
+    const byId = {}; GP.forEach(p => { byId[p.id] = p; });
+    const all = new Set(); GP.forEach(p => Object.keys(p.cur).forEach(f => { if (!SYS[f]) all.add(f); }));
     const batch = {};
-    all.forEach(f => { const xs = D.players.map(p => p.cur[f] && num(p.cur[f].v)).filter(x => x != null).sort((a, b) => a - b); if (xs.length >= 8) { const md = xs[xs.length >> 1]; const ad = xs.map(x => Math.abs(x - md)).sort((a, b) => a - b); batch[f] = [md, ad[ad.length >> 1]]; } });
+    all.forEach(f => { const xs = GP.map(p => p.cur[f] && num(p.cur[f].v)).filter(x => x != null).sort((a, b) => a - b); if (xs.length >= 8) { const md = xs[xs.length >> 1]; const ad = xs.map(x => Math.abs(x - md)).sort((a, b) => a - b); batch[f] = [md, ad[ad.length >> 1]]; } });
     const rows = [];
     const seen = new Set();
-    planned.concat(D.players.map(p => p.id)).forEach(pid => {
+    planned.concat(GP.map(p => p.id)).forEach(pid => {
       pid = String(+pid || pid); if (seen.has(pid)) return; seen.add(pid);
       const p = byId[pid];
       const rp = (S.players || []).find(x => String(+x.id || x.id) === pid) || {};
-      if (!p) { rows.push({ id: pid, name: rp.name || pid, nodata: true, check: null, items: [], missing: [], flags: 0, state: 'nodata' }); return; }
+      if (!p) { const as = (D.assign || {})[pid]; const ex = as && /缺席|免測|延期補測/.test(as.kind) ? as : null; rows.push({ id: pid, name: rp.name || (D.plan && D.plan.names[pid]) || pid, nodata: !ex, excused: ex, check: null, items: [], missing: [], flags: 0, state: ex ? 'excused' : 'nodata' }); return; }
       const fs = Object.keys(p.cur).filter(f => !SYS[f]);
       const items = fs.map(f => cmp(p, f, batch));
       const missing = [...all].filter(f => !p.cur[f] && f !== 'sittingHeight' && f !== 'mbWeight');
@@ -89,7 +108,7 @@
     if (wv) { let k = 0; wv[1].split(/[,，\s]+/).filter(Boolean).forEach((n, w) => { for (let i = 0; i < +n && k < planned.length; i++) { const id = planned[k++]; waveOf[String(+id || id)] = w + 1; } }); }
     rows.forEach(r => { r.wave = waveOf[String(+r.id || r.id)] || 0; });
     const waves = [...new Set(rows.map(r => r.wave).filter(Boolean))].sort((a, b) => a - b);
-    return { waves, rows, all, planned: planned.length, has: n(r => !r.nodata), pend: n(r => r.p && r.p.pend > 0), fine: n(r => r.state === 'fine' || r.state === 'ok'), need: n(r => r.state === 'issue' || r.state === 'block' || r.nodata), done: n(r => r.p && r.p.done && !r.p.pend), makeup: n(r => r.makeup) };
+    return { side, waves, rows, all, planned: planned.length - n(r => r.excused), has: n(r => !r.nodata), pend: n(r => r.p && r.p.pend > 0), fine: n(r => r.state === 'fine' || r.state === 'ok'), need: n(r => r.state === 'issue' || r.state === 'block' || r.nodata), done: n(r => r.p && r.p.done && !r.p.pend), makeup: n(r => r.makeup) };
   }
 
   async function load(silent) {
@@ -105,7 +124,7 @@
   }
   function stationTable(M) {
     const sts = {};
-    M.rows.filter(r => !r.nodata).forEach(r => {
+    M.rows.filter(r => !r.nodata && !r.excused).forEach(r => {
       const fsOf = new Set(); r.items.forEach(x => fsOf.add(x.I.st)); r.missing.forEach(f => fsOf.add(info(f).st));
       fsOf.forEach(st => { const o = sts[st] = sts[st] || { st, need: 0, done: 0, miss: 0, flag: 0 };
         const its = r.items.filter(x => x.I.st === st), ms = r.missing.filter(f => info(f).st === st);
@@ -121,7 +140,7 @@
       ${M.waves.length > 1 ? `<div class="chips" style="margin:0 0 10px"><button type="button" class="chip" data-wave="0" aria-pressed="${!R.wave}">全部波次</button>${M.waves.map(w => `<button type="button" class="chip" data-wave="${w}" aria-pressed="${R.wave === w}">第 ${w} 波</button>`).join('')}</div>` : ''}
       ${R.filter === 'station' ? `<section class="card">${stationTable(M)}</section>` : ''}`;
   }
-  const stTag = r => r.nodata ? '<span class="rvs na">沒有資料</span>'
+  const stTag = r => r.excused ? `<span class="rvs na">${e(r.excused.kind)}${r.excused.why ? '・' + e(r.excused.why) : ''}</span>` : r.nodata ? '<span class="rvs na">沒有資料</span>'
     : r.state === 'done' ? `<span class="rvs ok">已匯入 ${e(r.p.testIds.join('、'))}</span>`
     : r.state === 'block' ? `<span class="rvs bad">${e(r.blocked)}</span>`
     : r.state === 'issue' ? `<span class="rvs warn">${r.flags} 項要確認</span>`
@@ -143,9 +162,10 @@
   function playerRow(r) {
     const open = R.open === r.id;
     const lg = R.log[r.id];
-    const appl = r.nodata ? 0 : r.items.filter(x => !x.note).length + r.missing.length;
-    const sub = r.nodata ? (r.check && r.check.note ? e(r.check.note) : '預排有名，這場沒有任何成績') : `完成 ${r.items.filter(x => !x.note).length}／${appl} 項` + (r.missing.length ? '｜' + e(missText(r).slice(0, 3).join('、')) + (missText(r).length > 3 ? ` 等 ${missText(r).length} 處` : '') : '') + (r.p.done && r.p.pend ? '｜有新補測待匯入' : '') + (r.p.lastTest ? `｜上次 ${e(r.p.lastTest.date)}` : '｜第一次檢測');
-    const can = !r.nodata && r.p.pend > 0 && r.state !== 'block';
+    const nd = r.nodata || r.excused;
+    const appl = nd ? 0 : r.items.filter(x => !x.note).length + r.missing.length;
+    const sub = r.excused ? '不算應測、不列待補測' : r.nodata ? (r.check && r.check.note ? e(r.check.note) : '預排有名，這場沒有任何成績') : `完成 ${r.items.filter(x => !x.note).length}／${appl} 項` + (r.missing.length ? '｜' + e(missText(r).slice(0, 3).join('、')) + (missText(r).length > 3 ? ` 等 ${missText(r).length} 處` : '') : '') + (r.p.done && r.p.pend ? '｜有新補測待匯入' : '') + (r.p.lastTest ? `｜上次 ${e(r.p.lastTest.date)}` : '｜第一次檢測');
+    const can = !nd && r.p && r.p.pend > 0 && r.state !== 'block';
     return `<div class="rvp ${open ? 'open' : ''}" data-pid="${e(r.id)}">
       <div class="rvh" data-open="${e(r.id)}">
         ${can ? `<input type="checkbox" class="rvsel" data-sel="${e(r.id)}" ${R.sel.has(r.id) ? 'checked' : ''} aria-label="選取">` : '<span class="rvsel0"></span>'}
@@ -154,6 +174,10 @@
       ${open ? detail(r) : ''}</div>`;
   }
   function detail(r) {
+    if (r.excused) return `<div class="rvd"><p class="hint">${e(r.excused.kind)}（${e(r.excused.by)} ${e(r.excused.at)}）${r.excused.why ? '：' + e(r.excused.why) : ''}。不算進應測人數、不列待補測。</p><div class="row"><button class="btn ghost" data-asg="${e(r.id)}|本場團測">取消，改回待測</button></div></div>`;
+    if (r.nodata && R.data.plan && R.data.plan.ids && R.data.plan.ids.length && !S.sess) return `<div class="rvd"><p class="hint">這位球員在這場沒有任何成績。選一個狀態（要寫原因）：</p>
+      <input class="rvwhy" data-why="${e(r.id)}" value="${e((R.why || {})[r.id] || '')}" placeholder="原因，例如：生病請假、下週補測" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">
+      <div class="row"><button class="btn ghost" data-asg="${e(r.id)}|缺席">缺席</button><button class="btn ghost" data-asg="${e(r.id)}|免測">免測（傷病等）</button><button class="btn ghost" data-asg="${e(r.id)}|延期補測">延期補測</button></div></div>`;
     if (r.nodata) return `<div class="rvd"><p class="hint">這位球員在這場沒有任何成績。</p><div class="row"><button class="btn ghost" data-absent="${e(r.id)}">標記缺席／請假</button></div></div>`;
     const list = R.filter === 'station' && R.station ? r.items.filter(x => x.I.st === R.station) : r.items;
     const tr = x => {
@@ -163,7 +187,7 @@
       return `<tr class="${x.flags.length ? 'fl' : ''}"><td>${e(x.I.label)}<small>${e(x.I.unit)}</small></td>
         <td class="pv">${x.prev !== '' ? e(x.prevT || fmt(x.prev)) + `<small>${e(String(x.pdate).slice(5).replace('-', '/'))}</small>` : '<small>—</small>'}</td>
         <td class="cv">${curCell}</td>
-        <td class="df ${x.cls}">${x.cls === 'up' ? '🟢 ' : x.cls === 'dn' ? '🔴 ' : ''}${e(x.diff || (x.prev === '' ? '第一次' : ''))}${x.flags.length ? `<small class="warn">⚠ ${e(x.flags.join('；'))}</small>` : ''}</td>
+        <td class="df ${x.cls}">${x.cls === 'up' ? '🟢 ' : x.cls === 'dn' ? '🔴 ' : ''}${e(x.diff || (x.prev === '' ? '第一次' : ''))}${x.pct != null && x.cls !== 'na' && x.pct !== 0 ? `<small>${x.pct > 0 ? '+' : ''}${x.pct}%</small>` : ''}${x.cond ? `<small>${e(x.cond)}</small>` : ''}${x.flags.length ? `<small class="warn">⚠ ${e(x.flags.join('；'))}</small>` : ''}</td>
         <td>${ed != null ? `<button class="lk" data-cancel="${e(r.id)}|${e(x.f)}">取消</button>` : `<button class="lk" data-edit="${e(r.id)}|${e(x.f)}">修改</button>`}</td></tr>`;
     };
     const miss = r.missing.filter(f => !(R.filter === 'station' && R.station) || info(f).st === R.station).map(f => {
@@ -185,6 +209,28 @@
       </div></div>`;
   }
 
+  // 名單外／個人檢測：不進本場統計；教練在這裡決定歸屬
+  function sideHTML(M) {
+    if (!M.side.length) return '';
+    const pend = M.side.filter(p => p.scope === 'pending'), ind = M.side.filter(p => p.scope === 'indiv');
+    const who = p => { const cs = Object.values(p.cur); const by = [...new Set(cs.map(c => c.coach).filter(Boolean))].join('、'); const t = cs.map(c => String(c.at || '')).filter(x => x.length > 10).sort(); return `${Object.keys(p.cur).filter(f => !SYS[f]).length} 格・${e(by)}${t.length ? '・' + e(t[0].slice(11, 16)) + '～' + e(t[t.length - 1].slice(11, 16)) : ''}`; };
+    return `<section class="card rvside">
+      ${pend.length ? `<b>名單外・待確認歸屬 ${pend.length} 人</b><p class="hint">這些人不在這場預排名單，成績先另外放著：不算進本場統計、不影響別人的待補測，確認歸屬前也不能匯入。</p>
+        ${pend.map(p => `<div class="rvsd" data-pid="${e(p.id)}"><div><b>${e(p.name)}</b> <small>#${e(p.id)}</small><small>${who(p)}</small></div>
+          <div class="row"><button class="btn sm" data-asg="${e(p.id)}|本場團測">算進本場團測</button><button class="btn ghost sm" data-asg="${e(p.id)}|個人檢測">另開個人檢測</button></div></div>`).join('')}` : ''}
+      ${ind.length ? `<b style="display:block;margin-top:${pend.length ? 12 : 0}px">個人檢測 ${ind.length} 人</b><p class="hint">跟本場團測分開，各自存成一筆正式紀錄。</p>
+        ${ind.map(p => `<div class="rvsd" data-pid="${e(p.id)}"><div><b>${e(p.name)}</b> <small>#${e(p.id)}</small><small>${who(p)}${p.assign ? '・' + e(p.assign.by) + ' 設定' : ''}</small></div>
+          <div class="row">${p.pend ? `<button class="btn sm" data-imp1="${e(p.id)}">匯入個人檢測</button>` : `<span class="rvs ok">已匯入 ${e((p.testIds || []).join('、'))}</span>`}<button class="btn ghost sm" data-asg="${e(p.id)}|本場團測">改算本場團測</button></div></div>`).join('')}` : ''}
+    </section>`;
+  }
+  async function assign(pid, kind, why) {
+    if (R.busy) return;
+    if (/缺席|免測|延期補測/.test(kind) && (!why || why.trim().length < 2)) { const t = document.querySelector(`[data-why="${CSS.escape(pid)}"]`); why = t ? t.value : ''; if (why.trim().length < 2) { toast('請先在旁邊寫一句原因（例如：生病請假）', 4000); if (t) t.focus(); return; } }
+    R.busy = '設定中…'; draw();
+    try { await api({ action: 'stAssign', date: S.date, sess: S.sess || '', items: JSON.stringify([{ playerId: rawId(pid), kind, reason: why || '' }]) }, true); toast('已設定：' + kind); R.busy = ''; await load(true); }
+    catch (x) { R.busy = ''; toast('設定失敗：' + x.message, 5000); draw(); }
+  }
+
   function draw() {
     if (S.tab !== 'finish') return;
     const app = document.getElementById('app'); document.getElementById('foot').hidden = true;
@@ -200,7 +246,7 @@
     if (R.filter === 'station' && R.station) rows = rows.filter(r => !r.nodata && (r.missing.some(f => info(f).st === R.station) || r.items.some(x => x.I.st === R.station && (x.note || x.flags.length))));
     if (R.wave) rows = rows.filter(r => r.wave === R.wave);
     // 問題球員排前面
-    const rank = r => r.state === 'block' ? 0 : r.state === 'issue' ? 1 : r.nodata ? 2 : r.makeup ? 3 : 4;
+    const rank = r => r.state === 'block' ? 0 : r.state === 'issue' ? 1 : r.nodata ? 2 : r.makeup ? 3 : r.excused ? 5 : 4;
     rows = rows.slice().sort((a, b) => rank(a) - rank(b));
     const ready = M.rows.filter(r => r.p && r.p.pend > 0 && (r.state === 'fine' || r.state === 'ok'));
     [...R.sel].forEach(id => { const r = M.rows.find(x => x.id === id); if (!r || !r.p || !r.p.pend || r.state === 'block') R.sel.delete(id); });
@@ -225,6 +271,7 @@
         ${R.job ? `<p class="hint">上次匯入作業 ${e(R.job.id)}：成功 ${R.job.ok} 人${R.job.bad ? `，<b style="color:var(--bad)">要處理 ${R.job.bad} 人</b>` : ''}</p>` : ''}
       </section>
       ${pvHTML()}
+      ${sideHTML(M)}
       ${filters(M)}
       <div class="list rvl">${rows.length ? rows.map(playerRow).join('') : '<div class="empty">這個分類沒有球員</div>'}</div>
       <section class="card" style="margin-top:14px"><b>結束這場檢測</b>
@@ -244,6 +291,8 @@
     $('[data-sel]').forEach(c => { c.onclick = ev => ev.stopPropagation(); c.onchange = () => { c.checked ? R.sel.add(c.dataset.sel) : R.sel.delete(c.dataset.sel); draw(); }; });
     on('[data-edit]', b => { const [pid, f] = b.dataset.edit.split('|'); const p = R.data.players.find(x => x.id === pid); R.edit[b.dataset.edit] = p && p.cur[f] ? p.cur[f].v : ''; draw(); const i = document.querySelector(`[data-ed="${CSS.escape(b.dataset.edit)}"]`); if (i) { i.focus(); i.select(); } });
     on('[data-cancel]', b => { delete R.edit[b.dataset.cancel]; draw(); });
+    $('[data-why]').forEach(i => { i.onclick = ev => ev.stopPropagation(); i.oninput = () => { (R.why = R.why || {})[i.dataset.why] = i.value; }; });   // 自動重新整理時不會把打到一半的原因洗掉
+    on('[data-asg]', b => { const [pid, k] = b.dataset.asg.split('|'); assign(pid, k, (document.querySelector(`[data-why="${CSS.escape(pid)}"]`) || {}).value || ''); });
     $('.rvin').forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') { const b = document.querySelector(`[data-save="${CSS.escape(i.dataset.ed)}"]`); b && b.click(); } });
     on('[data-save]', async b => {
       const k = b.dataset.save, [pid, f] = k.split('|'), i = document.querySelector(`[data-ed="${CSS.escape(k)}"]`);
@@ -412,6 +461,6 @@
   .rvt tr.fl{background:#fffaf0}.rvt tr.ms td{color:var(--mut)}.rvt .df.up{color:var(--ok);font-weight:800}.rvt .df.dn{color:var(--bad);font-weight:800}.rvt .df.na{color:#888}.rvt small.warn{color:#8a5a00;font-weight:700}.rvt small.ok{color:var(--ok)}
   .rvin{width:90px;padding:6px 8px;border:1.5px solid var(--g);border-radius:8px;text-align:right;margin-right:6px}.lk{border:0;background:none;color:var(--g);font-weight:800;cursor:pointer;padding:6px}
   .rvwarn{background:#fff4e5;border:1px solid #f1d39a;border-radius:10px;padding:8px 10px;color:#6a3a00;font-size:14px}.rvlog{margin:0 14px 10px;padding:8px 10px;border-radius:10px;font-size:13px}.rvlog.ok{background:#e6f4ea;color:var(--ok)}.rvlog.bad{background:#fdecea;color:var(--bad)}
-  .rvprog{font-weight:800;color:var(--g)}.sttab tr{cursor:pointer}.sttab tr.on td{background:#e9f2e7}.sttab td.dn{color:var(--bad);font-weight:800}.pv{border:2px solid var(--g)}.pvk{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}.pvk b{font-size:20px}.pvk .bad b{color:var(--bad)}.pvl{max-height:50vh;overflow:auto;border-top:1px solid var(--line)}.pvr{padding:8px 4px;border-bottom:1px solid #f0f0ea}.pvr .warn,.warn{color:#8a5a00;font-size:13px}.pvc{font-size:13px;color:var(--mut);margin-top:4px}.mut{color:var(--mut)}`;
+  .rvside .rvsd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.rvside .rvsd small{display:block;color:var(--mut);font-size:12px}.rvprog{font-weight:800;color:var(--g)}.sttab tr{cursor:pointer}.sttab tr.on td{background:#e9f2e7}.sttab td.dn{color:var(--bad);font-weight:800}.pv{border:2px solid var(--g)}.pvk{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}.pvk b{font-size:20px}.pvk .bad b{color:var(--bad)}.pvl{max-height:50vh;overflow:auto;border-top:1px solid var(--line)}.pvr{padding:8px 4px;border-bottom:1px solid #f0f0ea}.pvr .warn,.warn{color:#8a5a00;font-size:13px}.pvc{font-size:13px;color:var(--mut);margin-top:4px}.mut{color:var(--mut)}`;
   document.head.appendChild(css);
 })();
