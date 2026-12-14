@@ -132,7 +132,9 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}d
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="station-py.js?v=20261214a" async></script>
 <script>
+window.addEventListener('yjpy-ready', () => { try { window.onyjpy && window.onyjpy(); } catch (e) {} });
 'use strict';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
 const API = (function () {
@@ -341,8 +343,12 @@ const T2S = {}; for (let i = 0; i + 1 < T2S_PAIRS.length; i += 2) T2S[T2S_PAIRS[
 const t2s = s => s.replace(/./gu, c => T2S[c] || c);
 function visiblePlayers() {
   const q = t2s(S.q.trim().toLowerCase().replace(/\s+/g, ''));
-  const out = S.players.filter(p => inGroup(p) && (!q || t2s((p.name + '|' + (p.alias || '')).toLowerCase().replace(/\s+/g, '')).includes(q) || String(p.id).includes(q) || String(p.id).padStart(3, '0').includes(q)));
-  return isT1214(S.group) ? out.sort((a, b) => t1214Pos(a) - t1214Pos(b)) : out;
+  const grp = S.players.filter(inGroup);
+  const out = grp.filter(p => !q || t2s((p.name + '|' + (p.alias || '')).toLowerCase().replace(/\s+/g, '')).includes(q) || String(p.id).includes(q) || String(p.id).padStart(3, '0').includes(q));
+  if (isT1214(S.group)) out.sort((a, b) => t1214Pos(a) - t1214Pos(b));
+  if (!q || !window.YJPY) return out;
+  // 12/14：跟 App 同一套找球員規則（簡繁、全拼、首字母、暱稱、編號），依相似度排；上面的比對當保底
+  try { const py = window.YJPY.pyFilter(isT1214(S.group) ? out.concat(grp.filter(p => !out.includes(p))).sort((a, b) => t1214Pos(a) - t1214Pos(b)) : grp, S.q.trim(), { id: true }); return py.concat(out.filter(p => !py.includes(p))); } catch (e) { return out; }
 }
 function selFields() { if (evOn()) { const cs = curStep(); if (cs && STEP_FIELDS[cs[0]]) return STEP_FIELDS[cs[0]].slice(); } const out = []; S.stations.forEach(id => { const s = STATIONS.find(x => x.id === id); if (s) s.f.forEach(f => out.push(f[0])); }); return out; }
 
@@ -547,6 +553,7 @@ function bindEnter() {
   };
   const es = document.getElementById('editSetup'); if (es) es.onclick = () => { S.setupOpen = true; render(); window.scrollTo(0, 0); };
   const q = document.getElementById('q'); if (q) q.oninput = () => { S.q = q.value; document.getElementById('list').innerHTML = visiblePlayers().map(rowHTML).join('') || '<div class="empty">找不到</div>'; bindCells(); paintValues(); updateCounts(); };
+  if (q) window.onyjpy = () => { if (S.q.trim() && document.getElementById('q') === q) q.oninput(); };
   const rl = document.getElementById('reload'); if (rl) rl.onclick = () => { S.loaded = false; loadAll(); };
   bindCells();
 }
