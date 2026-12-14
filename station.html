@@ -53,6 +53,7 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 .ws{border:1.5px solid #d6ddd5;background:#fff;border-radius:12px;padding:6px 10px;min-height:52px;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font:inherit;line-height:1.15}
 .ws b{font-size:17px}.ws small{font-size:11px;color:var(--mut);max-width:96px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws.on{background:var(--g);border-color:var(--g);color:#fff}.ws.on small{color:#e7f1d0}
+.absslot{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.absb,.absq,.absx{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid #e0a63a;background:#fff;color:#8a4b00;font-weight:800;font-size:13px;cursor:pointer}.absq{background:#fff2d6}.absx{border-color:#ccc;color:#555}.abson{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border-radius:999px;background:#eee;color:#444;font-size:13px;font-weight:800}
 .datebar{display:flex;flex-direction:column;gap:10px}.datebar .dbtxt{display:flex;flex-direction:column}.datebar .dbtxt small{color:var(--mut)}.datebar .dbtxt b{font-size:18px}.datebar .rel{font-style:normal;font-size:13px;margin-left:8px;padding:2px 10px;border-radius:999px;background:#e8f3ec;color:#17663a}.datebar .rel.fut{background:#fff2d6;color:#8a4b00}.datebar .rel.past{background:#eee;color:#555}.datebar .dbbtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.datebar .dbbtn input{min-height:40px;border:1.5px solid #d8d6cc;border-radius:10px;padding:0 10px;font-size:15px}.futnote{margin:0;padding:10px 12px;border-radius:10px;background:#fff2d6;color:#7a4a00;font-size:14px}.futnote.past{background:#f1f0ec;color:#555}
 .pucell{display:flex;gap:4px;align-items:stretch}.pucell input{flex:1;min-width:0}.puu{flex:none;min-width:44px;border:1.5px solid var(--line,#d8d6cc);border-radius:10px;background:#fff;font-weight:800;font-size:15px;cursor:pointer}.puu.sec{background:#fff2d6;border-color:#e0a63a;color:#8a4b00}
 .ws.paper{background:#f6f4ef;border-style:dashed;cursor:default;color:#8a7a5c}.ws.paper small{color:#a0602a;font-weight:800}
@@ -420,7 +421,7 @@ function render() {
       : `<input class="search" id="q" type="search" placeholder="搜尋姓名或 Player ID" value="${esc(S.q)}">
     <div class="list evlist" id="list">${visiblePlayers().map(rowHTML).join('') || '<div class="empty">這個名單沒有球員</div>'}</div>`;
     app.innerHTML = wbHTML() + body;
-    bindEnter(); paintValues(); updateCounts();
+    bindEnter(); paintValues(); updateCounts(); bindAbs(); loadAsg();
     const ft = document.getElementById('foot'); ft.hidden = !cs || needMb; ft.classList.add('evf');
     return;
   }
@@ -430,7 +431,7 @@ function render() {
     <div class="list" id="list">${visiblePlayers().map(rowHTML).join('') || '<div class="empty">這個組別沒有球員</div>'}</div>
     <p class="hint" style="text-align:center">新球員請先加到試算表「01 球員總表」再按 <button class="link" id="reload">重新整理</button></p>`;
   app.innerHTML = dateBar() + setup + list;
-  bindEnter(); bindDateBar();
+  bindEnter(); bindDateBar(); bindAbs(); loadAsg();
   if (isFuture()) document.querySelectorAll('#list input, #list button.tog, #list .puu').forEach(x => { x.disabled = true; });
   paintValues(); updateCounts();
   document.getElementById('foot').hidden = !S.stations.length || S.setupOpen;
@@ -472,7 +473,7 @@ function rowEV(p) {
     return `<div class="cell"><span>${lb}</span><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}><em></em></div>`;
   }).join('');
   const tags = (hn === '左' ? '<span class="tag left">左手</span>' : hn ? '<span class="tag">右手</span>' : '') + (u14(p) ? '<span class="tag u14">未滿 14 歲</span>' : '');
-  return `<div class="p${done ? ' done' : ''}" data-row="${p.id}"><div class="nm"><span class="id">ID ${esc(String(parseInt(p.id, 10) || p.id))}</span>${esc(p.name)}<small>${done ? '✓ 已完成 ' + esc(done) : tags + (p.gender ? esc(p.gender) : '')}</small></div><div class="cells" style="--n:${fs.length}">${cells}</div></div>`;
+  return `<div class="p${done ? ' done' : ''}" data-row="${p.id}"><div class="nm"><span class="id">ID ${esc(String(parseInt(p.id, 10) || p.id))}</span>${esc(p.name)}<small>${done ? '✓ 已完成 ' + esc(done) : tags + (p.gender ? esc(p.gender) : '')}</small>${done ? '' : absSlot(p)}</div><div class="cells" style="--n:${fs.length}">${cells}</div></div>`;
 }
 
 function evHTML() {
@@ -494,6 +495,39 @@ function evHTML() {
   </div>`;
 }
 
+// 2026-12-14 Mark：輸入畫面就能標記請假／缺席（寫「檢測歸屬」，核對匯入就不算應測、不列待補測）
+const ABSQ = [['缺席', '生病請假', '生病請假'], ['缺席', '事假', '事假'], ['免測', '受傷', '受傷免測'], ['延期補測', '改天補測', '改天補測']];
+const hasData = pid => Object.keys(S.server).some(k => k.startsWith(pid + '|')) || Object.keys(queue).some(k => k.startsWith(pid + '|') && queue[k] !== '');
+const absSlot = p => `<span class="absslot" data-absslot="${p.id}">${absInner(p.id)}</span>`;
+function absInner(pid) {
+  if (isFuture() || hasData(pid)) return '';
+  const a = (S.asg || {})[String(parseInt(pid, 10))];
+  if (a && /缺席|免測|延期補測/.test(a.kind)) return `<span class="abson">${esc(a.kind)}・${esc(a.why || '')}</span><button type="button" class="absx" data-absx="${pid}">取消</button>`;
+  return `<button type="button" class="absb" data-abs="${pid}">請假／缺席</button>`;
+}
+async function loadAsg(force) {
+  if (!force && S.asgDate === S.date) return; S.asgDate = S.date;
+  try { const r = await api({ action: 'stReview', date: S.date, sess: '' }); if (r && r.assign && S.asgDate === S.date) { S.asg = r.assign; paintAbs(); } } catch (e) {}
+}
+function paintAbs() { document.querySelectorAll('[data-absslot]').forEach(x => { x.innerHTML = absInner(x.dataset.absslot); }); bindAbs(); }
+function bindAbs() {
+  document.querySelectorAll('[data-abs]').forEach(b => b.onclick = () => {
+    const pid = b.dataset.abs, slot = b.parentNode;
+    slot.innerHTML = ABSQ.map(q => `<button type="button" class="absq" data-absq="${pid}|${q[0]}|${q[1]}">${q[2]}</button>`).join('') + `<button type="button" class="absx" data-absc="${pid}">不用</button>`;
+    slot.querySelectorAll('[data-absq]').forEach(x => x.onclick = () => absSet(x.dataset.absq.split('|')));
+    slot.querySelector('[data-absc]').onclick = () => paintAbs();
+  });
+  document.querySelectorAll('[data-absx]').forEach(b => b.onclick = () => absSet([b.dataset.absx, '本場團測', '']));
+}
+async function absSet(a) {
+  const [pid, kind, why] = a;
+  try {
+    const r = await api({ action: 'stAssign', date: S.date, sess: '', items: JSON.stringify([{ playerId: String(parseInt(pid, 10)), kind, reason: why }]) }, true);
+    if (r && r.error) throw new Error(r.error);
+    S.asg = S.asg || {}; S.asg[String(parseInt(pid, 10))] = kind === '本場團測' ? null : { kind, why };
+    paintAbs(); toast(kind === '本場團測' ? '已取消，改回待測' : '已標記：' + kind + '・' + why + '（不算應測、不列待補測）', 2600);
+  } catch (e) { toast('沒標記成功：' + e.message, 4000); paintAbs(); }
+}
 function rowHTML(p) {
   if (EVW()) return rowEV(p);
   const done = S.status[p.id];
@@ -504,7 +538,7 @@ function rowHTML(p) {
     if (f === 'pullUp') return `<div class="cell"><span>引體（次）／懸垂（秒）</span>${puCell(p, done)}</div>`;
     return `<div class="cell"><span>${d.label}${d.unit ? ' ' + d.unit : ''}</span><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}><em></em></div>`;
   }).join('');
-  return `<div class="p${done ? ' done' : ''}" data-row="${p.id}"><div class="nm">${esc(p.name)}<small>${done ? '✓ 已完成 ' + esc(done) : `#${esc(p.id)} · ${g}${p.gender ? ' · ' + esc(p.gender) : ''}`}</small></div><div class="cells">${cells}</div></div>`;
+  return `<div class="p${done ? ' done' : ''}" data-row="${p.id}"><div class="nm">${esc(p.name)}<small>${done ? '✓ 已完成 ' + esc(done) : `#${esc(p.id)} · ${g}${p.gender ? ' · ' + esc(p.gender) : ''}`}</small>${done ? '' : absSlot(p)}</div><div class="cells">${cells}</div></div>`;
 }
 
 function paintValues() {
@@ -721,6 +755,6 @@ document.getElementById('goFinish').onclick = () => document.querySelector('.tab
 window.loadAll = loadAll;
 loadAll();
 </script>
-<script src="review-center.js?v=20261215a"></script>
+<script src="review-center.js?v=20261215b"></script>
 </body>
 </html>

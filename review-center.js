@@ -121,7 +121,7 @@
 
   function head(M) {
     const box = (n, t, cls, f) => `<button class="rvk ${cls || ''} ${R.filter === f ? 'on' : ''}" data-f="${f}"><b>${n}</b><span>${t}</span></button>`;
-    return `<div class="rvks">${box(M.planned, '預計檢測', '', 'all')}${box(M.has, '實際有資料', '', 'all')}${box(M.pend, '待匯入', '', 'pend')}${box(M.fine, '初核相符', 'ok', 'fine')}${box(M.need, '需處理', M.need ? 'bad' : '', 'issue')}${box(M.done, '已匯入', 'ok', 'done')}</div>`;
+    return `<div class="rvks">${box(M.planned, '預計檢測', '', 'all')}${box(M.has, '實際有資料', '', 'all')}${box(M.pend, '待匯入', '', 'pend')}${box(M.fine, '初核相符', 'ok', 'fine')}${box(M.need, '需處理', M.need ? 'bad' : '', 'issue')}${box(M.done, '已匯入', 'ok', 'done')}</div>${M.rows.filter(r => r.nodata).length && !S.sess ? `<p class="rvnd">預排名單有 <b>${M.rows.filter(r => r.nodata).length}</b> 位沒有任何成績（請假？缺席？）→ 在下面名單點他的名字，按「生病請假」等原因，就不算應測、不列待補測。</p>` : ''}`;
   }
   function stationTable(M) {
     const sts = {};
@@ -160,6 +160,7 @@
     });
     return out;
   }
+  const QUICK = [['缺席', '生病請假', '生病請假'], ['缺席', '事假', '事假'], ['免測', '受傷', '受傷（免測）'], ['延期補測', '改天補測', '改天補測'], ['缺席', '沒到，原因不明', '沒到']];
   function playerRow(r) {
     const open = R.open === r.id;
     const lg = R.log[r.id];
@@ -170,13 +171,15 @@
     return `<div class="rvp ${open ? 'open' : ''}" data-pid="${e(r.id)}">
       <div class="rvh" data-open="${e(r.id)}">
         ${can ? `<input type="checkbox" class="rvsel" data-sel="${e(r.id)}" ${R.sel.has(r.id) ? 'checked' : ''} aria-label="選取">` : '<span class="rvsel0"></span>'}
-        <div class="rvn"><b>${e(r.name)}</b> <small>#${e(r.id)}</small><small>${sub}</small></div>${stTag(r)}<span class="rvch">${open ? '▾' : '▸'}</span></div>
+        <div class="rvn"><b>${e(r.name)}</b> <small>#${e(r.id)}</small><small>${sub}</small></div>${r.nodata && !open ? '<span class="rvabs">標記請假／缺席 ›</span>' : ''}${stTag(r)}<span class="rvch">${open ? '▾' : '▸'}</span></div>
       ${lg ? `<div class="rvlog ${lg.ok ? 'ok' : 'bad'}">${e(lg.text)}</div>` : ''}
       ${open ? detail(r) : ''}</div>`;
   }
   function detail(r) {
     if (r.excused) return `<div class="rvd"><p class="hint">${e(r.excused.kind)}（${e(r.excused.by)} ${e(r.excused.at)}）${r.excused.why ? '：' + e(r.excused.why) : ''}。不算進應測人數、不列待補測。</p><div class="row"><button class="btn ghost" data-asg="${e(r.id)}|本場團測">取消，改回待測</button></div></div>`;
-    if (r.nodata && R.data.plan && R.data.plan.ids && R.data.plan.ids.length && !S.sess) return `<div class="rvd"><p class="hint">這位球員在這場沒有任何成績。選一個狀態（要寫原因）：</p>
+    if (r.nodata && R.data.plan && R.data.plan.ids && R.data.plan.ids.length && !S.sess) return `<div class="rvd"><p class="hint">這位球員在這場沒有任何成績。<b>點一下就好：</b></p>
+      <div class="row rvq">${QUICK.map(q => `<button class="btn" data-asgq="${e(r.id)}|${q[0]}|${q[1]}">${q[2]}</button>`).join('')}</div>
+      <p class="hint" style="margin-top:12px">其他原因：寫下來再選狀態</p>
       <input class="rvwhy" data-why="${e(r.id)}" value="${e((R.why || {})[r.id] || '')}" placeholder="原因，例如：生病請假、下週補測" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">
       <div class="row"><button class="btn ghost" data-asg="${e(r.id)}|缺席">缺席</button><button class="btn ghost" data-asg="${e(r.id)}|免測">免測（傷病等）</button><button class="btn ghost" data-asg="${e(r.id)}|延期補測">延期補測</button></div></div>`;
     if (r.nodata) return `<div class="rvd"><p class="hint">這位球員在這場沒有任何成績。</p><div class="row"><button class="btn ghost" data-absent="${e(r.id)}">標記缺席／請假</button></div></div>`;
@@ -293,6 +296,7 @@
     on('[data-edit]', b => { const [pid, f] = b.dataset.edit.split('|'); const p = R.data.players.find(x => x.id === pid); R.edit[b.dataset.edit] = p && p.cur[f] ? p.cur[f].v : ''; draw(); const i = document.querySelector(`[data-ed="${CSS.escape(b.dataset.edit)}"]`); if (i) { i.focus(); i.select(); } });
     on('[data-cancel]', b => { delete R.edit[b.dataset.cancel]; draw(); });
     $('[data-why]').forEach(i => { i.onclick = ev => ev.stopPropagation(); i.oninput = () => { (R.why = R.why || {})[i.dataset.why] = i.value; }; });   // 自動重新整理時不會把打到一半的原因洗掉
+    on('[data-asgq]', b => { const [pid, k, w] = b.dataset.asgq.split('|'); assign(pid, k, w); });
     on('[data-asg]', b => { const [pid, k] = b.dataset.asg.split('|'); assign(pid, k, (document.querySelector(`[data-why="${CSS.escape(pid)}"]`) || {}).value || ''); });
     $('.rvin').forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') { const b = document.querySelector(`[data-save="${CSS.escape(i.dataset.ed)}"]`); b && b.click(); } });
     on('[data-save]', async b => {
@@ -451,6 +455,7 @@
   const tb = document.querySelector('.tabs [data-tab=finish]'); if (tb) tb.firstChild.textContent = '核對匯入 ';
   const css = document.createElement('style');
   css.textContent = `.rvtitle{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+  .rvabs{font-size:13px;font-weight:800;color:#8a4b00;background:#fff2d6;border:1px solid #e0a63a;border-radius:999px;padding:4px 10px;margin-right:6px;white-space:nowrap}.rvnd{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#fff2d6;color:#7a4a00;font-size:14px}.rvq{flex-wrap:wrap;gap:8px}
   .rvks{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}.rvk{border:1px solid var(--line);background:#fafaf7;border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;color:var(--ink)}
   .rvk b{display:block;font-size:24px}.rvk span{font-size:12px;color:var(--mut)}.rvk.ok b{color:var(--ok)}.rvk.bad b{color:var(--bad)}.rvk.on{outline:2px solid var(--g)}
   @media (max-width:640px){.rvks{grid-template-columns:repeat(3,1fr)}}
