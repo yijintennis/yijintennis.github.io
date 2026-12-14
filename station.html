@@ -54,6 +54,7 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 .ws b{font-size:17px}.ws small{font-size:11px;color:var(--mut);max-width:96px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws.on{background:var(--g);border-color:var(--g);color:#fff}.ws.on small{color:#e7f1d0}
 .absslot{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.absb,.absq,.absx{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid #e0a63a;background:#fff;color:#8a4b00;font-weight:800;font-size:13px;cursor:pointer}.absq{background:#fff2d6}.absx{border-color:#ccc;color:#555}.abson{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border-radius:999px;background:#eee;color:#444;font-size:13px;font-weight:800}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.act{text-align:left;border:2px solid #C9D3CC;background:#fff;border-radius:14px;padding:10px 12px;min-height:56px;cursor:pointer;color:#1A392F}.act b{display:block;font-size:15px}.act small{display:block;font-size:12px;color:#5b6b62;margin-top:2px}.act.on{border-color:#1A392F;background:#1A392F;color:#D4F451}.act.on small{color:#cfe3d6}.pend{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#fff2d6;color:#7a4a00;font-size:13px;font-weight:700}
 .datebar{display:flex;flex-direction:column;gap:10px}.datebar .dbtxt{display:flex;flex-direction:column}.datebar .dbtxt small{color:var(--mut)}.datebar .dbtxt b{font-size:18px}.datebar .rel{font-style:normal;font-size:13px;margin-left:8px;padding:2px 10px;border-radius:999px;background:#e8f3ec;color:#17663a}.datebar .rel.fut{background:#fff2d6;color:#8a4b00}.datebar .rel.past{background:#eee;color:#555}.datebar .dbbtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.datebar .dbbtn input{min-height:40px;border:1.5px solid #d8d6cc;border-radius:10px;padding:0 10px;font-size:15px}.futnote{margin:0;padding:10px 12px;border-radius:10px;background:#fff2d6;color:#7a4a00;font-size:14px}.futnote.past{background:#f1f0ec;color:#555}
 .pucell{display:flex;gap:4px;align-items:stretch}.pucell input{flex:1;min-width:0}.puu{flex:none;min-width:44px;border:1.5px solid var(--line,#d8d6cc);border-radius:10px;background:#fff;font-weight:800;font-size:15px;cursor:pointer}.puu.sec{background:#fff2d6;border-color:#e0a63a;color:#8a4b00}
 .ws.paper{background:#f6f4ef;border-style:dashed;cursor:default;color:#8a7a5c}.ws.paper small{color:#a0602a;font-weight:800}
@@ -200,9 +201,21 @@ const puCell = (p, done) => `<div class="pucell"><input inputmode="decimal" ente
 // ───────── 狀態 ─────────
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 const todayTPE = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-const pref = LS('yj_station_pref') || {};
+// 2026-12-15 P0 緊急修正：每個日期的檢測安排分開記（測項、名單、藥球），換日期不會互相蓋掉；
+// 舊版只有一份共用設定，換日期就把別天的設定帶過去。舊設定（yj_station_pref）照樣寫，回滾後舊版也讀得到。
+const PREF_K = d => 'yj_station_pref_' + d;
+const DAY_ACTS = {   // 暫時寫在頁面（之後改後台共用預排）
+  '2026-12-14': { label: '12/14 大隊全面檢測', sub: '30 人・原流程', group: 'T1214', ev: 1 },
+  '2026-12-15': { label: '12/15 三項＋補測', sub: '38 人・引體／懸垂、伏地挺身、雙搖', group: 'T1215', stations: ['pull', 'pu', 'du'] }
+};
+(function () { const g = LS('yj_station_pref'); if (g && g.date && !LS(PREF_K(g.date))) LS(PREF_K(g.date), { stations: g.stations || [], group: g.group || 'all', mb: g.mb || '' }); })();   // 昨天的設定先存到昨天名下
+function prefOf(d) {
+  const p = LS(PREF_K(d)); if (p) return p;
+  const a = DAY_ACTS[d]; return a ? { stations: (a.stations || []).slice(), group: a.group, mb: '' } : {};
+}
+const pref = prefOf(todayTPE());
 const S = {
-  date: pref.date === todayTPE() ? pref.date : todayTPE(),
+  date: todayTPE(),
   stations: Array.isArray(pref.stations) && pref.stations.length ? pref.stations : [],
   group: pref.group || 'all', mb: pref.mb || '', q: '',
   players: [], server: {}, status: {}, existing: {}, loaded: false, tab: 'enter', setupOpen: true, fin: {}
@@ -212,7 +225,7 @@ const key = (pid, f) => pid + '|' + f;
 const qKey = () => 'yj_station_q_' + S.date;
 let queue = LS(qKey()) || {};          // 還沒上傳的格子 { 'pid|field': value }
 
-function savePref() { LS('yj_station_pref', { date: S.date, stations: S.stations, group: S.group, mb: S.mb }); }
+function savePref() { LS(PREF_K(S.date), { stations: S.stations, group: S.group, mb: S.mb }); LS('yj_station_pref', { date: S.date, stations: S.stations, group: S.group, mb: S.mb }); }
 function toast(msg, ms) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms || 2200); }
 function setSync(cls, txt) { const s = document.getElementById('sync'); s.className = 'sync ' + cls; s.textContent = txt; }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -334,12 +347,14 @@ const isFuture = () => S.date > todayTPE();
 const relD = d => { const t = todayTPE(); return d === t ? '今天' : d === addD(t, 1) ? '明天' : d === addD(t, -1) ? '昨天' : d > t ? '未來' : '過去'; };
 function dateBar() {
   const t = todayTPE();
-  return `<section class="card datebar"><div class="dbtxt"><small>系統今天 ${fmtD(t)}</small><b>查看日期：${fmtD(S.date)}<em class="rel ${relD(S.date) === '今天' ? 'now' : relD(S.date) === '明天' || relD(S.date) === '未來' ? 'fut' : 'past'}">${relD(S.date)}</em></b></div>
-    <div class="dbbtn"><button type="button" class="chip" data-dd="-1">‹ 前一天</button><button type="button" class="chip" data-dd="today" aria-pressed="${S.date === t}">今天</button><button type="button" class="chip" data-dd="tmr" aria-pressed="${S.date === addD(t, 1)}">明天安排</button><button type="button" class="chip" data-dd="1">後一天 ›</button><input type="date" id="date2" value="${S.date}" aria-label="選日期"></div>
+  const acts = Object.keys(DAY_ACTS).map(d => `<button type="button" class="act${S.date === d ? ' on' : ''}" data-act="${d}"><b>${DAY_ACTS[d].label}</b><small>${relD(d)}・${DAY_ACTS[d].sub}</small></button>`).join('');
+  return `<section class="card datebar"><div class="acts">${acts}</div><p class="pend" id="p1214"${S.p1214 && S.date !== T1214_DATE ? '' : ' hidden'}>${S.p1214 || ''}</p><div class="dbtxt"><small>系統今天 ${fmtD(t)}</small><b>查看日期：${fmtD(S.date)}<em class="rel ${relD(S.date) === '今天' ? 'now' : relD(S.date) === '明天' || relD(S.date) === '未來' ? 'fut' : 'past'}">${relD(S.date)}</em></b></div>
+    <div class="dbbtn"><button type="button" class="chip" data-dd="-1">‹ 前一天</button><button type="button" class="chip" data-dd="today" aria-pressed="${S.date === t}">回到今天</button><button type="button" class="chip" data-dd="tmr" aria-pressed="${S.date === addD(t, 1)}">明天安排</button><button type="button" class="chip" data-dd="1">後一天 ›</button><input type="date" id="date2" value="${S.date}" aria-label="選日期"></div>
     ${isFuture() ? '<p class="futnote">這是未來日期：只能先看名單、選好測項（會記在這台平板），<b>不能輸入成績</b>。當天打開 App 會自動回到當天日期，照這裡選好的項目開始。</p>' : S.date < t ? '<p class="futnote past">這是過去的日期：輸入的成績會記在 ' + fmtD(S.date) + '。補測請用實際測的那天日期。</p>' : ''}
   </section>`;
 }
 function bindDateBar() {
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { const d = b.dataset.act; if (DAY_ACTS[d].ev) evSet(1); if (d === S.date) { S.setupOpen = !S.stations.length; render(); return; } if (changeDate(d)) render(); });
   document.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const t = todayTPE(), v = b.dataset.dd; const nd = v === 'today' ? t : v === 'tmr' ? addD(t, 1) : addD(S.date, +v); if (changeDate(nd)) render(); });
   const d2 = document.getElementById('date2'); if (d2) d2.onchange = () => { if (!changeDate(d2.value || todayTPE())) d2.value = S.date; };
   const qp = document.getElementById('preset1215'); if (qp) qp.onclick = () => { S.stations = ['pull', 'pu', 'du']; S.group = T1215_KEY; savePref(); render(); toast('已選：引體／懸垂 → 伏地挺身 → 雙搖 90 秒｜12/15 名單', 2200); };
@@ -364,7 +379,7 @@ const T1214_STEPS = [
   ['12', '30-15 IFT', ['ift'], '延到別天就用實際測的那天日期']
 ];
 const MAX_ST = 99;  // 12/13 Mark：不限制一站可勾的測項數（只是畫面限制，後台一次可收 500 格、送出時每批 400 格）
-const evOn = () => { try { return localStorage.getItem('yj_1214_ev') === '1'; } catch (e) { return false; } };
+const evOn = () => { try { return S.date === T1214_DATE && localStorage.getItem('yj_1214_ev') === '1'; } catch (e) { return false; } };   // 2026-12-15 P0：只在看 12/14 時才是 12/14 工作台
 const evSet = v => { try { v ? localStorage.setItem('yj_1214_ev', '1') : localStorage.removeItem('yj_1214_ev'); } catch (e) {} };
 // 每一步實際要顯示的欄位（只改畫面；存檔照原本欄位 key）
 const STEP_FIELDS = { '1': ['height', 'weight', 'sittingHeight', 'gripStrength', 'gripStrengthNd'], '2': ['legLength'] };
@@ -420,8 +435,8 @@ function render() {
       : needMb ? '<div class="card empty"><b>第 9 步：請先在上面選這一輪實際用的藥球重量</b><br>選好才會出現球員</div>'
       : `<input class="search" id="q" type="search" placeholder="搜尋姓名或 Player ID" value="${esc(S.q)}">
     <div class="list evlist" id="list">${visiblePlayers().map(rowHTML).join('') || '<div class="empty">這個名單沒有球員</div>'}</div>`;
-    app.innerHTML = wbHTML() + body;
-    bindEnter(); paintValues(); updateCounts(); bindAbs(); loadAsg();
+    app.innerHTML = dateBar() + wbHTML() + body;
+    bindEnter(); bindDateBar(); paintValues(); updateCounts(); bindAbs(); loadAsg();
     const ft = document.getElementById('foot'); ft.hidden = !cs || needMb; ft.classList.add('evf');
     return;
   }
@@ -593,7 +608,10 @@ function pendingPlayers() {
 
 function changeDate(v) {
   if (Object.keys(queue).length) { toast('還有沒上傳的格子，先等「已同步」再換日期'); return false; }
-  S.date = v; queue = LS(qKey()) || {}; savePref(); S.loaded = false;
+  savePref(); S.date = v; queue = LS(qKey()) || {};
+  const pf = prefOf(v); S.stations = Array.isArray(pf.stations) ? pf.stations.slice() : []; S.group = pf.group || 'all'; S.mb = pf.mb || ''; S.setupOpen = !S.stations.length; S.q = '';
+  if (DAY_ACTS[v] && DAY_ACTS[v].ev) evSet(1);
+  savePref(); S.loaded = false;
   document.getElementById('app').innerHTML = '<div class="list"><div class="skel"></div><div class="skel"></div></div>'; loadAll();
   return true;
 }
@@ -610,7 +628,7 @@ function bindEnter() {
   });
   document.querySelectorAll('.steps [data-step]').forEach(b => b.onclick = () => { S.stations = T1214_STEPS[+b.dataset.step][2].slice(); if (!isT1214(S.group)) S.group = T1214_KEY; savePref(); render(); });
   document.querySelectorAll('#evGrp [data-g]').forEach(b => b.onclick = () => { S.group = b.dataset.g; savePref(); render(); });
-  const ei = document.getElementById('evIn'); if (ei) ei.onclick = () => { evSet(1); if (!isT1214(S.group)) S.group = T1214_KEY; if (!curStep()) S.stations = []; S.setupOpen = false; savePref(); render(); window.scrollTo(0, 0); };
+  const ei = document.getElementById('evIn'); if (ei) ei.onclick = () => { evSet(1); if (S.date !== T1214_DATE) { if (changeDate(T1214_DATE)) render(); return; } if (!isT1214(S.group)) S.group = T1214_KEY; if (!curStep()) S.stations = []; S.setupOpen = false; savePref(); render(); window.scrollTo(0, 0); };
   const dm = document.querySelector('details.more'); if (dm) dm.ontoggle = () => { S.more = dm.open; };
   const eo = document.getElementById('evOut'); if (eo) eo.onclick = () => { evSet(0); render(); };
   document.querySelectorAll('#evDate,#wbDate').forEach(b => b.onclick = () => changeDate(T1214_DATE));
@@ -754,6 +772,15 @@ document.getElementById('ftGo').onclick = () => {
 document.getElementById('goFinish').onclick = () => document.querySelector('.tabs [data-tab=finish]').click();
 window.loadAll = loadAll;
 loadAll();
+setTimeout(async () => {   // 2026-12-15 P0：12/14 還沒結算 → 日期列提示，不強制停在 12/14
+  if (todayTPE() <= T1214_DATE) return;
+  try {
+    const r = await api({ action: 'stReview', date: T1214_DATE, sess: '' });
+    const n = (r.players || []).filter(p => p && p.pend > 0).length;
+    S.p1214 = n ? `12/14 團測還沒結算：待匯入 ${n} 人 → 點上面「12/14 大隊全面檢測」去「核對匯入」` : '12/14 團測還沒結算（週三）：要核對、匯入請點上面「12/14 大隊全面檢測」';
+    const el = document.getElementById('p1214'); if (el) { el.textContent = S.p1214; el.hidden = !S.p1214 || S.date === T1214_DATE; }
+  } catch (e) { /* 提示失敗不影響輸入 */ }
+}, 2500);
 </script>
 <script src="review-center.js?v=20261215c"></script>
 </body>
