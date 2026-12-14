@@ -61,7 +61,8 @@
   function model() {
     const D = R.data; if (!D) return null;
     const SI = S.sessInfo || {};
-    const planned = (SI.players && SI.players.length ? SI.players : (S.players || [])).map(x => String(x && typeof x === 'object' ? x.id : x));   // 場次名單是 {id,name} 物件
+    // 沒有場次名單（正式版依日期模式）：預計＝目前名單篩選（例如「12/14大隊體測｜30人」）；篩選「全部」時只算今天有資料的人，不把整個學院名單當成待測
+    const planned = (SI.players && SI.players.length ? SI.players : (typeof inGroup === 'function' && S.group && S.group !== 'all' ? (S.players || []).filter(inGroup) : [])).map(x => String(x && typeof x === 'object' ? x.id : x));   // 場次名單是 {id,name} 物件
     const byId = {}; D.players.forEach(p => { byId[p.id] = p; });
     const all = new Set(); D.players.forEach(p => Object.keys(p.cur).forEach(f => { if (!SYS[f]) all.add(f); }));
     const batch = {};
