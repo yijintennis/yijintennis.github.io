@@ -336,9 +336,12 @@ const EVW = () => evOn() && !S.setupOpen;   // 12/14 工作台畫面
 const u14 = p => { const a = ageAt(p.birthday, S.date); return a != null && a < 14; };
 const fieldOk = (p, f) => !(evOn() && f === 'sittingHeight' && !u14(p));   // 坐高只量未滿 14 歲；其他人顯示「不適用」
 const curStep = () => T1214_STEPS.find(s => s[2] && S.stations.join() === s[2].join());
+const T2S_PAIRS = "東东嚴严豐丰樂乐雲云馮冯劉刘葉叶啓启吳吴聖圣聲声孫孙賓宾廣广慶庆應应張张彥彦憶忆時时曉晓楊杨傑杰樹树樓楼畢毕澤泽湞浈溫温瀅滢灝灏靈灵燦灿燁烨璽玺瑤瑶禮礼粵粤紹绍羅罗蘇苏許许詩诗誠诚語语賀贺贇赟趙赵車车軒轩鈁钫鈺钰錢钱鎧铠銘铭銳锐錕锟錦锦鎮镇陸陆陳陈韋韦韓韩顧顾頎颀穎颖飛飞驊骅駿骏魯鲁鶴鹤黃黄龔龚餘余週周囌苏瀋沈";   // 12/14 搜尋：繁體字也找得到簡體名單（只影響搜尋）
+const T2S = {}; for (let i = 0; i + 1 < T2S_PAIRS.length; i += 2) T2S[T2S_PAIRS[i]] = T2S_PAIRS[i + 1];
+const t2s = s => s.replace(/./gu, c => T2S[c] || c);
 function visiblePlayers() {
-  const q = S.q.trim().toLowerCase();
-  const out = S.players.filter(p => inGroup(p) && (!q || p.name.toLowerCase().includes(q) || String(p.id).includes(q)));
+  const q = t2s(S.q.trim().toLowerCase().replace(/\s+/g, ''));
+  const out = S.players.filter(p => inGroup(p) && (!q || t2s((p.name + '|' + (p.alias || '')).toLowerCase().replace(/\s+/g, '')).includes(q) || String(p.id).includes(q) || String(p.id).padStart(3, '0').includes(q)));
   return isT1214(S.group) ? out.sort((a, b) => t1214Pos(a) - t1214Pos(b)) : out;
 }
 function selFields() { if (evOn()) { const cs = curStep(); if (cs && STEP_FIELDS[cs[0]]) return STEP_FIELDS[cs[0]].slice(); } const out = []; S.stations.forEach(id => { const s = STATIONS.find(x => x.id === id); if (s) s.f.forEach(f => out.push(f[0])); }); return out; }
