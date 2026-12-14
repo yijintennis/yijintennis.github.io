@@ -109,7 +109,7 @@
     if (wv) { let k = 0; wv[1].split(/[,，\s]+/).filter(Boolean).forEach((n, w) => { for (let i = 0; i < +n && k < planned.length; i++) { const id = planned[k++]; waveOf[String(+id || id)] = w + 1; } }); }
     rows.forEach(r => { r.wave = waveOf[String(+r.id || r.id)] || 0; });
     const waves = [...new Set(rows.map(r => r.wave).filter(Boolean))].sort((a, b) => a - b);
-    return { side, waves, rows, all, planned: planned.length - n(r => r.excused), has: n(r => !r.nodata), pend: n(r => r.p && r.p.pend > 0), fine: n(r => r.state === 'fine' || r.state === 'ok'), need: n(r => r.state === 'issue' || r.state === 'block' || r.nodata), done: n(r => r.p && r.p.done && !r.p.pend), makeup: n(r => r.makeup) };
+    return { side, waves, rows, all, planned: planned.length - n(r => r.excused), has: n(r => !r.nodata && !r.excused), pend: n(r => r.p && r.p.pend > 0), fine: n(r => r.state === 'fine' || r.state === 'ok'), need: n(r => r.state === 'issue' || r.state === 'block' || r.nodata), done: n(r => r.p && r.p.done && !r.p.pend), makeup: n(r => r.makeup) };
   }
 
   async function load(silent) {
