@@ -28,6 +28,7 @@
       if (cm == null) return '這次藥球重量沒填（上次 ' + pm + ' kg）';
       if (cm !== pm) return '藥球重量不同：上次 ' + pm + ' kg、這次 ' + cm + ' kg';
     }
+    if (f === 'pushUp' && !prev.pp) return '上次是舊版俯臥撐（測法不明）';
     if (f === 'pullUp') {
       const cu = puUnit(p.cur.pullUp && p.cur.pullUp.v) || '次', pu = puUnit(prev.pu || prev.pum) || (puUnit(prev.v) || '');
       if (!pu) return '上次引體的計法（次數／懸垂秒數）沒有紀錄';

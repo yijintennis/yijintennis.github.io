@@ -53,6 +53,7 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 .ws{border:1.5px solid #d6ddd5;background:#fff;border-radius:12px;padding:6px 10px;min-height:52px;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font:inherit;line-height:1.15}
 .ws b{font-size:17px}.ws small{font-size:11px;color:var(--mut);max-width:96px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws.on{background:var(--g);border-color:var(--g);color:#fff}.ws.on small{color:#e7f1d0}
+.pucell{display:flex;gap:4px;align-items:stretch}.pucell input{flex:1;min-width:0}.puu{flex:none;min-width:44px;border:1.5px solid var(--line,#d8d6cc);border-radius:10px;background:#fff;font-weight:800;font-size:15px;cursor:pointer}.puu.sec{background:#fff2d6;border-color:#e0a63a;color:#8a4b00}
 .ws.paper{background:#f6f4ef;border-style:dashed;cursor:default;color:#8a7a5c}.ws.paper small{color:#a0602a;font-weight:800}
 .wb2{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .seg{display:flex;border:1.5px solid var(--g);border-radius:12px;overflow:hidden}.seg button{border:0;background:#fff;color:var(--g);font-weight:800;padding:10px 16px;min-height:48px;font-size:16px;cursor:pointer}.seg button+button{border-left:1.5px solid var(--g)}.seg button[aria-pressed=true]{background:var(--g);color:#fff}
@@ -179,10 +180,20 @@ const STATIONS = [
   { id: 'grip', name: '握力', f: [['gripStrength', '慣用手', 'kg', [10, 80]], ['gripStrengthNd', '非慣用', 'kg', [10, 80]]] },
   { id: 'hop', name: '10/5 Hop', f: [['hop10_5', 'RSI', '', [.5, 4]]] },
   { id: 'speed', name: '發球速度', f: [['serveSpeed', '球速', 'km/h', [60, 250]]] },
+  // 2026-12-15 伏地挺身、引體向上（做不到改直臂懸垂：格子旁按「次／秒」切換）、90 秒雙搖：0 是有效成績
+  { id: 'pu', name: '伏地挺身', f: [['pushUp', '伏地挺身', '次', [0, 100]]] },
+  { id: 'pull', name: '引體向上／直臂懸垂', f: [['pullUp', '引體／懸垂', '', [0, 40]]] },
+  { id: 'du', name: '雙搖 90 秒', f: [['doubleUnder', '雙搖 90 秒', '次', [0, 400]]] },
   { id: 'mob', name: '活動度', mob: true, f: [['mobility.trunkFlexExt.v', '軀幹'], ['mobility.hipRot.L', '髖旋左'], ['mobility.hipRot.R', '髖旋右'], ['mobility.shoulderRot.L', '肩旋左'], ['mobility.shoulderRot.R', '肩旋右'], ['mobility.hipShoulderSep.L', '髖肩左'], ['mobility.hipShoulderSep.R', '髖肩右'], ['mobility.ankleDF.L', '踝左'], ['mobility.ankleDF.R', '踝右']] }
 ];
 const FIELD = {}; STATIONS.forEach(s => s.f.forEach(f => { FIELD[f[0]] = { st: s, label: f[1], unit: f[2], range: f[3] }; }));
 FIELD.mbWeight = { label: '藥球重量', unit: 'kg' };
+// 引體／懸垂：存成「12」（次）或「45 秒」（直臂懸垂）；格子只顯示數字，旁邊按鈕切換單位
+const PU_U = {};
+const puSplit = v => { const m = String(v || '').match(/^([\d.]+)\s*(.*)$/); return m ? { n: m[1], u: /秒|s/i.test(m[2]) ? '秒' : '次' } : { n: String(v || ''), u: '' }; };
+const puUnitOf = pid => puSplit(curVal(pid, 'pullUp')).u || PU_U[pid] || '次';
+const puRange = pid => puUnitOf(pid) === '秒' ? [0, 180] : [0, 40];
+const puCell = (p, done) => `<div class="pucell"><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${p.id}" data-f="pullUp" ${done ? 'disabled' : ''}><button type="button" class="puu" data-pu="${p.id}" ${done ? 'disabled' : ''}>次</button></div><em></em>`;
 
 // ───────── 狀態 ─────────
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -433,6 +444,7 @@ function rowEV(p) {
     if (f === 'gripStrengthNd') lb = '握力 非慣用' + (hn ? '（' + (hn === '右' ? '左' : '右') + '）' : '') + ' kg';
     if (!fieldOk(p, f)) return `<div class="cell"><span>${lb}</span><div class="na">不適用</div></div>`;
     if (f.startsWith('mobility.')) return `<div class="cell"><span>${d.label}</span><button type="button" class="tog" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}>–</button></div>`;
+    if (f === 'pullUp') return `<div class="cell"><span>引體（次）／懸垂（秒）</span>${puCell(p, done)}</div>`;
     return `<div class="cell"><span>${lb}</span><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}><em></em></div>`;
   }).join('');
   const tags = (hn === '左' ? '<span class="tag left">左手</span>' : hn ? '<span class="tag">右手</span>' : '') + (u14(p) ? '<span class="tag u14">未滿 14 歲</span>' : '');
@@ -465,6 +477,7 @@ function rowHTML(p) {
   const cells = selFields().map(f => {
     const d = FIELD[f];
     if (f.startsWith('mobility.')) return `<div class="cell"><span>${d.label}</span><button type="button" class="tog" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}>–</button></div>`;
+    if (f === 'pullUp') return `<div class="cell"><span>引體（次）／懸垂（秒）</span>${puCell(p, done)}</div>`;
     return `<div class="cell"><span>${d.label}${d.unit ? ' ' + d.unit : ''}</span><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${p.id}" data-f="${f}" ${done ? 'disabled' : ''}><em></em></div>`;
   }).join('');
   return `<div class="p${done ? ' done' : ''}" data-row="${p.id}"><div class="nm">${esc(p.name)}<small>${done ? '✓ 已完成 ' + esc(done) : `#${esc(p.id)} · ${g}${p.gender ? ' · ' + esc(p.gender) : ''}`}</small></div><div class="cells">${cells}</div></div>`;
@@ -479,7 +492,8 @@ function paintValues() {
       el.textContent = v === 'pass' ? '✓' : v === 'fail' ? '✗' : '–';
       return;
     }
-    if (document.activeElement !== el) el.value = v;
+    if (f === 'pullUp') { const b = el.parentNode.querySelector('.puu'); if (b) { const u = puUnitOf(pid); b.textContent = u; b.classList.toggle('sec', u === '秒'); } if (document.activeElement !== el) el.value = puSplit(v).n; }
+    else if (document.activeElement !== el) el.value = v;
     el.classList.toggle('filled', v !== '');
     el.classList.toggle('pend', k in queue);
     const sv = S.server[k];
@@ -489,8 +503,9 @@ function paintValues() {
   });
 }
 function checkRange(el) {
-  const d = FIELD[el.dataset.f], em = el.parentNode.querySelector('em');
+  const d = FIELD[el.dataset.f], em = el.parentNode.querySelector('em') || el.closest('.cell').querySelector('em');
   const x = parseFloat(el.value);
+  if (el.dataset.f === 'pullUp') d.range = puRange(el.dataset.p);
   let msg = '';
   if (el.value !== '' && !isFinite(x)) msg = '不是數字';
   else if (d.range && el.value !== '' && (x < d.range[0] || x > d.range[1])) msg = `通常 ${d.range[0]}–${d.range[1]}`;
@@ -563,6 +578,12 @@ function bindCells() {
     el.onchange = () => commit(el);
     el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(el); nextInput(el); } };
   });
+  document.querySelectorAll('#list .puu').forEach(b => b.onclick = () => {
+    const pid = b.dataset.pu, nu = puUnitOf(pid) === '秒' ? '次' : '秒'; PU_U[pid] = nu;
+    const cur = puSplit(curVal(pid, 'pullUp'));
+    if (cur.n !== '') queueSet(pid, 'pullUp', cur.n + (nu === '秒' ? ' 秒' : ''));
+    paintValues(); updateCounts(); toast(nu === '秒' ? '改成直臂懸垂（秒）' : '改回引體向上（次）', 1500);
+  });
   document.querySelectorAll('#list .tog').forEach(el => el.onclick = () => {
     const cur = curVal(el.dataset.p, el.dataset.f);
     const nv = cur === '' ? 'pass' : cur === 'pass' ? 'fail' : '';
@@ -573,8 +594,9 @@ function commit(el) {
   const v = el.value.trim().replace(/[，,]/g, '.');
   if (v !== el.value) el.value = v;
   if (v !== '' && !isFinite(parseFloat(v))) { checkRange(el); return; }
-  if (v === curVal(el.dataset.p, el.dataset.f)) return;
-  queueSet(el.dataset.p, el.dataset.f, v);
+  const sv = el.dataset.f === 'pullUp' && v !== '' ? v + (puUnitOf(el.dataset.p) === '秒' ? ' 秒' : '') : v;
+  if (sv === curVal(el.dataset.p, el.dataset.f)) return;
+  queueSet(el.dataset.p, el.dataset.f, sv);
   // 投擲項目：同時記下這一站的藥球重量
   if (v !== '' && FIELD[el.dataset.f].st.mb && S.mb && curVal(el.dataset.p, 'mbWeight') !== String(S.mb)) queueSet(el.dataset.p, 'mbWeight', String(S.mb));
   paintValues(); updateCounts();
@@ -674,6 +696,6 @@ document.getElementById('goFinish').onclick = () => document.querySelector('.tab
 window.loadAll = loadAll;
 loadAll();
 </script>
-<script src="review-center.js?v=20261214r"></script>
+<script src="review-center.js?v=20261215a"></script>
 </body>
 </html>
