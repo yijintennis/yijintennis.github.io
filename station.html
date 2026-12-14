@@ -53,6 +53,7 @@ input[type=date],select{border:1px solid #cfdacf;border-radius:10px;padding:9px 
 .ws{border:1.5px solid #d6ddd5;background:#fff;border-radius:12px;padding:6px 10px;min-height:52px;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font:inherit;line-height:1.15}
 .ws b{font-size:17px}.ws small{font-size:11px;color:var(--mut);max-width:96px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws.on{background:var(--g);border-color:var(--g);color:#fff}.ws.on small{color:#e7f1d0}
+.datebar{display:flex;flex-direction:column;gap:10px}.datebar .dbtxt{display:flex;flex-direction:column}.datebar .dbtxt small{color:var(--mut)}.datebar .dbtxt b{font-size:18px}.datebar .rel{font-style:normal;font-size:13px;margin-left:8px;padding:2px 10px;border-radius:999px;background:#e8f3ec;color:#17663a}.datebar .rel.fut{background:#fff2d6;color:#8a4b00}.datebar .rel.past{background:#eee;color:#555}.datebar .dbbtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.datebar .dbbtn input{min-height:40px;border:1.5px solid #d8d6cc;border-radius:10px;padding:0 10px;font-size:15px}.futnote{margin:0;padding:10px 12px;border-radius:10px;background:#fff2d6;color:#7a4a00;font-size:14px}.futnote.past{background:#f1f0ec;color:#555}
 .pucell{display:flex;gap:4px;align-items:stretch}.pucell input{flex:1;min-width:0}.puu{flex:none;min-width:44px;border:1.5px solid var(--line,#d8d6cc);border-radius:10px;background:#fff;font-weight:800;font-size:15px;cursor:pointer}.puu.sec{background:#fff2d6;border-color:#e0a63a;color:#8a4b00}
 .ws.paper{background:#f6f4ef;border-style:dashed;cursor:default;color:#8a7a5c}.ws.paper small{color:#a0602a;font-weight:800}
 .wb2{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
@@ -181,8 +182,8 @@ const STATIONS = [
   { id: 'hop', name: '10/5 Hop', f: [['hop10_5', 'RSI', '', [.5, 4]]] },
   { id: 'speed', name: '發球速度', f: [['serveSpeed', '球速', 'km/h', [60, 250]]] },
   // 2026-12-15 伏地挺身、引體向上（做不到改直臂懸垂：格子旁按「次／秒」切換）、90 秒雙搖：0 是有效成績
-  { id: 'pu', name: '伏地挺身', f: [['pushUp', '伏地挺身', '次', [0, 100]]] },
   { id: 'pull', name: '引體向上／直臂懸垂', f: [['pullUp', '引體／懸垂', '', [0, 40]]] },
+  { id: 'pu', name: '伏地挺身', f: [['pushUp', '伏地挺身', '次', [0, 100]]] },
   { id: 'du', name: '雙搖 90 秒', f: [['doubleUnder', '雙搖 90 秒', '次', [0, 400]]] },
   { id: 'mob', name: '活動度', mob: true, f: [['mobility.trunkFlexExt.v', '軀幹'], ['mobility.hipRot.L', '髖旋左'], ['mobility.hipRot.R', '髖旋右'], ['mobility.shoulderRot.L', '肩旋左'], ['mobility.shoulderRot.R', '肩旋右'], ['mobility.hipShoulderSep.L', '髖肩左'], ['mobility.hipShoulderSep.R', '髖肩右'], ['mobility.ankleDF.L', '踝左'], ['mobility.ankleDF.R', '踝右']] }
 ];
@@ -321,8 +322,29 @@ const T1214_W = { T1214W1: 1, T1214W2: 2, T1214W3: 3 };   // 第 N 波＝ID 卡�
 const t1214Pos = p => T1214.indexOf(String(parseInt(String(p.id), 10)));
 const inT1214 = (p, g) => { const i = t1214Pos(p); return i >= 0 && (g === T1214_KEY || Math.floor(i / 10) + 1 === T1214_W[g]); };
 const isT1214 = g => g === T1214_KEY || !!T1214_W[g];
-const inGroup = p => S.group === 'all' || (isT1214(S.group) ? inT1214(p, S.group) : groupOf(p) === S.group);
-const grpLabel = g => g === 'all' ? '全部' : g === T1214_KEY ? T1214_LBL : T1214_W[g] ? '第 ' + T1214_W[g] + ' 波' : g;
+// 2026-12-15 Mark：12/14 大隊 30 人＋額外 8 人（009、012、122、061、056、058、134、135）＝ 12/15 名單（暫用；之後改成後台預排）
+const T1215_KEY = 'T1215', T1215 = T1214.concat(['9', '12', '122', '61', '56', '58', '134', '135']);
+const inT1215 = p => T1215.indexOf(String(parseInt(String(p.id), 10))) >= 0;
+// 日期：系統今天 vs 查看日期；未來日期＝預排檢視（只能先選測項和名單，不能輸入成績）
+const WD = '日一二三四五六';
+const fmtD = d => { const x = new Date(d + 'T00:00:00Z'); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate() + '（' + WD[x.getUTCDay()] + '）'; };
+const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const isFuture = () => S.date > todayTPE();
+const relD = d => { const t = todayTPE(); return d === t ? '今天' : d === addD(t, 1) ? '明天' : d === addD(t, -1) ? '昨天' : d > t ? '未來' : '過去'; };
+function dateBar() {
+  const t = todayTPE();
+  return `<section class="card datebar"><div class="dbtxt"><small>系統今天 ${fmtD(t)}</small><b>查看日期：${fmtD(S.date)}<em class="rel ${relD(S.date) === '今天' ? 'now' : relD(S.date) === '明天' || relD(S.date) === '未來' ? 'fut' : 'past'}">${relD(S.date)}</em></b></div>
+    <div class="dbbtn"><button type="button" class="chip" data-dd="-1">‹ 前一天</button><button type="button" class="chip" data-dd="today" aria-pressed="${S.date === t}">今天</button><button type="button" class="chip" data-dd="tmr" aria-pressed="${S.date === addD(t, 1)}">明天安排</button><button type="button" class="chip" data-dd="1">後一天 ›</button><input type="date" id="date2" value="${S.date}" aria-label="選日期"></div>
+    ${isFuture() ? '<p class="futnote">這是未來日期：只能先看名單、選好測項（會記在這台平板），<b>不能輸入成績</b>。當天打開 App 會自動回到當天日期，照這裡選好的項目開始。</p>' : S.date < t ? '<p class="futnote past">這是過去的日期：輸入的成績會記在 ' + fmtD(S.date) + '。補測請用實際測的那天日期。</p>' : ''}
+  </section>`;
+}
+function bindDateBar() {
+  document.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const t = todayTPE(), v = b.dataset.dd; const nd = v === 'today' ? t : v === 'tmr' ? addD(t, 1) : addD(S.date, +v); if (changeDate(nd)) render(); });
+  const d2 = document.getElementById('date2'); if (d2) d2.onchange = () => { if (!changeDate(d2.value || todayTPE())) d2.value = S.date; };
+  const qp = document.getElementById('preset1215'); if (qp) qp.onclick = () => { S.stations = ['pull', 'pu', 'du']; S.group = T1215_KEY; savePref(); render(); toast('已選：引體／懸垂 → 伏地挺身 → 雙搖 90 秒｜12/15 名單', 2200); };
+}
+const inGroup = p => S.group === 'all' || (S.group === T1215_KEY ? inT1215(p) : isT1214(S.group) ? inT1214(p, S.group) : groupOf(p) === S.group);
+const grpLabel = g => g === T1215_KEY ? '12/15 名單｜38人' : g === 'all' ? '全部' : g === T1214_KEY ? T1214_LBL : T1214_W[g] ? '第 ' + T1214_W[g] + ' 波' : g;
 // 12/14 大隊全面體能檢測：12 步驟流程（照 v4.4 09 教練詳細流程）；st＝要勾的現有測項，null＝紙本
 const T1214_DATE = '2026-12-14';
 const T1214_STEPS = [
@@ -366,8 +388,8 @@ function selFields() { if (evOn()) { const cs = curStep(); if (cs && STEP_FIELDS
 function render() {
   const app = document.getElementById('app');
   if (S.tab === 'finish') return renderFinish();
-  const groups = ['all', T1214_KEY, 'T1214W1', 'T1214W2', 'T1214W3', 'U12', 'U14', 'U14以上'];
-  const gCount = g => g === 'all' ? S.players.length : isT1214(g) ? S.players.filter(p => inT1214(p, g)).length : S.players.filter(p => groupOf(p) === g).length;
+  const groups = ['all', T1215_KEY, T1214_KEY, 'T1214W1', 'T1214W2', 'T1214W3', 'U12', 'U14', 'U14以上'];
+  const gCount = g => g === 'all' ? S.players.length : g === T1215_KEY ? S.players.filter(inT1215).length : isT1214(g) ? S.players.filter(p => inT1214(p, g)).length : S.players.filter(p => groupOf(p) === g).length;
   const hasMb = S.stations.some(id => (STATIONS.find(s => s.id === id) || {}).mb);
   const setup = S.setupOpen || !S.stations.length ? `
     <section class="card">
@@ -375,7 +397,8 @@ function render() {
       ${evOn() ? `<details class="more"${S.more ? ' open' : ''}><summary>完整測項選單（日常用）</summary>` : ''}
       <p class="lbl"${evOn() ? ' style="margin-top:12px"' : ''}>檢測日期</p>
       <div class="row"><input type="date" id="date" value="${S.date}"></div>
-      <p class="lbl" style="margin-top:14px">這一站測哪些項目？（可複選，不限項數）</p>
+      ${evOn() ? '' : `<button type="button" class="btn ghost" id="preset1215" style="width:100%;margin-top:12px">一鍵選好 12/15：引體／懸垂 → 伏地挺身 → 雙搖 90 秒（12/15 名單 38 人）</button>`}
+      <p class="lbl" style="margin-top:14px">這一站測哪些項目？（可複選，不限項數；依點選順序排列）</p>
       <div class="chips" id="stChips">${STATIONS.map(s => `<button type="button" class="chip" data-st="${s.id}" aria-pressed="${S.stations.includes(s.id)}">${s.name}</button>`).join('')}</div>
       ${hasMb && !evOn() ? `<p class="lbl" style="margin-top:14px">藥球重量（PR 只跟同重量的人比）</p>
       <select id="mb"><option value="">— 請選擇 —</option>${[1, 2, 3].map(w => `<option value="${w}" ${String(S.mb) === String(w) ? 'selected' : ''}>${w} kg</option>`).join('')}</select>` : ''}
@@ -406,8 +429,9 @@ function render() {
     <input class="search" id="q" type="search" placeholder="搜尋姓名或編號" value="${esc(S.q)}">
     <div class="list" id="list">${visiblePlayers().map(rowHTML).join('') || '<div class="empty">這個組別沒有球員</div>'}</div>
     <p class="hint" style="text-align:center">新球員請先加到試算表「01 球員總表」再按 <button class="link" id="reload">重新整理</button></p>`;
-  app.innerHTML = setup + list;
-  bindEnter();
+  app.innerHTML = dateBar() + setup + list;
+  bindEnter(); bindDateBar();
+  if (isFuture()) document.querySelectorAll('#list input, #list button.tog, #list .puu').forEach(x => { x.disabled = true; });
   paintValues(); updateCounts();
   document.getElementById('foot').hidden = !S.stations.length || S.setupOpen;
 }
@@ -591,6 +615,7 @@ function bindCells() {
   });
 }
 function commit(el) {
+  if (isFuture()) { el.value = ''; toast('未來日期不能輸入成績，當天再輸入'); return; }
   const v = el.value.trim().replace(/[，,]/g, '.');
   if (v !== el.value) el.value = v;
   if (v !== '' && !isFinite(parseFloat(v))) { checkRange(el); return; }
