@@ -777,7 +777,7 @@ setTimeout(async () => {   // 2026-12-15 P0：12/14 還沒結算 → 日期列�
   try {
     const r = await api({ action: 'stReview', date: T1214_DATE, sess: '' });
     const n = (r.players || []).filter(p => p && p.pend > 0).length;
-    S.p1214 = n ? `12/14 團測還沒結算：待匯入 ${n} 人 → 點上面「12/14 大隊全面檢測」去「核對匯入」` : '12/14 團測還沒結算（週三）：要核對、匯入請點上面「12/14 大隊全面檢測」';
+    S.p1214 = n ? '12/14 團測還沒結算：點上面「12/14 大隊全面檢測」→「核對匯入」處理（今天的輸入不受影響）' : '';
     const el = document.getElementById('p1214'); if (el) { el.textContent = S.p1214; el.hidden = !S.p1214 || S.date === T1214_DATE; }
   } catch (e) { /* 提示失敗不影響輸入 */ }
 }, 2500);
