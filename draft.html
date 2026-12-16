@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#153E30">
+<title>分隊選人｜奕晉</title>
+<!--
+  分隊選人（2026-12-16 晚，第一次用在 12/17 冬訓分組）
+  隊長猜拳決定順序、輪流選人：選手點自己的名字，再點隊長的框，就進那一隊。
+  每一步馬上存在這台平板（localStorage），同時背景送到後台分頁「冬訓分組」（只往下加紀錄，不改 01 球員總表）。
+  隊長、隊數、隊名都在開場設定，程式裡沒有寫死任何人；網址可帶 ?caps=007,053 預先選好隊長。
+  憑證：跟 station.html 一樣（App 開啟用 #tk=…，網頁端用 localStorage yj_token）。
+-->
+<style>
+:root{--g:#153E30;--g2:#1f5a3f;--lime:#D5F34B;--bg:#EEF2EC;--ink:#10241b;--mut:#5b6e64;--line:#dbe3db;--bad:#c62828;--ok:#188052}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:40;background:var(--g);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.top h1{margin:0;font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top a{color:#fff;text-decoration:none;font-size:26px;line-height:1;padding:0 6px 0 0}
+.sync{font-size:15px;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.15);white-space:nowrap}
+.sync.ok{background:rgba(213,243,75,.22);color:var(--lime)}.sync.off{background:#f4a67a;color:#4a1a00}.sync.err{background:var(--bad);color:#fff;font-weight:700}
+.tbtn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:10px;padding:8px 14px;font-size:17px}
+.wrap{padding:14px 16px 120px;max-width:1500px;margin:0 auto}
+/* 輪到誰 */
+.turn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:#fff;border-radius:16px;padding:10px 18px;margin-bottom:12px;border:2px solid var(--line);font-size:22px}
+.turn b{font-size:28px}
+.turn .no{background:var(--g);color:var(--lime);border-radius:10px;padding:4px 12px;font-weight:800;font-size:20px;white-space:nowrap}
+.turn .ord{margin-left:auto;font-size:16px;color:var(--mut);text-align:right}
+/* 隊長框 */
+.teams{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin-bottom:16px}
+.team{position:relative;background:#fff;border-radius:18px;border:3px solid var(--line);padding:0 0 10px;min-height:170px;display:flex;flex-direction:column;overflow:hidden;transition:transform .15s,box-shadow .2s,border-color .2s;user-select:none}
+.team .hd{background:var(--g);color:#fff;padding:10px 14px 10px;border-top:8px solid var(--c);display:flex;align-items:baseline;gap:8px}
+.team .hd .nm{font-size:30px;font-weight:800;line-height:1.15;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .hd .ct{font-size:20px;color:var(--lime);font-weight:700;white-space:nowrap}
+.team .sub{font-size:14px;color:var(--mut);padding:4px 14px 0}
+.team.exp .sub{padding-right:96px}
+.team .ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;padding:8px 10px 0;align-content:start;flex:1}
+.chip{border:1px solid var(--line);background:#f6f8f5;border-radius:10px;padding:6px 8px;font-size:20px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.cap{grid-column:1/-1;background:var(--c);border-color:transparent;color:#10241b}
+.chip.cap::before{content:"隊長 ";font-size:13px;font-weight:700;opacity:.75}
+.chip.new{animation:pop .7s ease-out}
+@keyframes pop{0%{transform:scale(.4);background:var(--lime)}60%{transform:scale(1.12);background:var(--lime)}100%{transform:scale(1)}}
+.team.exp{border-color:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 45%,transparent)}
+.team .tag{display:none;position:absolute;right:10px;top:56px;background:var(--lime);color:var(--g);font-weight:800;font-size:16px;border-radius:999px;padding:3px 10px}
+.team.exp .tag{display:block}
+body.picking .team{cursor:copy;padding-bottom:56px}
+body.picking .team::after{content:"點這裡加入";position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--g);color:var(--lime);font-weight:800;border-radius:999px;padding:6px 16px;font-size:18px;opacity:.92;pointer-events:none}
+.team.flash{animation:flash .6s}
+@keyframes flash{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+/* 名單 */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.bar h2{margin:0;font-size:22px;margin-right:6px}
+.search{flex:1;min-width:200px;max-width:360px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;font-size:20px;background:#fff}
+.seg{display:inline-flex;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:9px 16px;font-size:18px}
+.seg button.on{background:var(--g);color:#fff;font-weight:700}
+.sec{font-size:17px;color:var(--mut);font-weight:700;margin:12px 2px 6px}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tile{border:3px solid transparent;background:#fff;border-radius:16px;min-height:78px;padding:10px 8px;font-size:28px;font-weight:800;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.08);line-height:1.15;word-break:break-all}
+.tile.f{color:#8a1f4d}
+.tile.sel{border-color:var(--g);background:var(--lime);transform:scale(1.04);box-shadow:0 6px 18px rgba(21,62,48,.35)}
+.tile .sm{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-top:2px}
+.gblk{border:3px solid var(--line);border-radius:18px;padding:6px 12px 12px;margin-bottom:12px;background:rgba(255,255,255,.5);transition:opacity .2s,border-color .2s}
+.gblk.b{border-color:#9cc7e6}.gblk.g{border-color:#eab0c8}.gblk.o{border-style:dashed}
+.gblk h3{margin:4px 2px 8px;font-size:22px;display:flex;gap:10px;align-items:center}
+.gblk.want{border-width:5px;background:#fff;box-shadow:0 0 0 4px rgba(213,243,75,.6)}
+.gblk.want h3::after{content:"← 這次選這裡";background:var(--lime);color:var(--g);border-radius:999px;padding:2px 12px;font-size:17px}
+.gblk.dim{opacity:.38}
+.turn .left{font-weight:700}.turn .left b{font-size:1.2em}
+.team .hd .ct.full{background:var(--lime);color:var(--g);border-radius:8px;padding:0 8px}
+.team .hd .ct.over{background:#ffb3a8;color:#7a1a0c;border-radius:8px;padding:0 8px}
+#printArea{display:none}
+.projv{position:fixed;inset:0;z-index:60;background:#fff;overflow:auto;padding:24px 28px}
+.projv h1{font-size:40px;color:var(--g);margin:0 0 14px}.projv #projX{float:right}
+.ptbl{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px}
+.ptbl .pcol{border:3px solid var(--c);border-radius:14px;overflow:hidden}
+.ptbl h4{margin:0;background:var(--g);color:#fff;padding:10px 14px;font-size:24px;border-bottom:8px solid var(--c)}
+.ptbl .pr{padding:6px 14px;font-weight:700;color:var(--g)}
+.ptbl ol{margin:0;padding:4px 14px 12px 40px;font-size:18px;line-height:1.55}
+.ptbl .pid{color:var(--mut);font-size:.8em;margin-right:8px;font-variant-numeric:tabular-nums}
+.ptbl.big h4{font-size:34px}.ptbl.big .pr{font-size:22px}.ptbl.big ol{font-size:27px;padding-left:62px}
+@page{size:A4;margin:12mm}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea h1{font-size:20px;margin:0 0 4px}#printArea p{margin:0 0 10px;font-size:12px}
+  .ptbl{gap:8px}.ptbl h4{font-size:15px;padding:5px 8px;border-bottom-width:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ptbl .pr{font-size:11px;padding:3px 8px}.ptbl ol{font-size:12px;line-height:1.4;padding:2px 8px 6px 26px}.ptbl .pcol{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.sw6{display:flex;gap:8px;margin:4px 0 8px}.sw6 button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw6 button.on{box-shadow:0 0 0 4px var(--g)}.sw6 button.used{opacity:.35}
+.ordl{display:grid;gap:8px;margin-top:10px}.orow{display:flex;align-items:center;gap:10px;border-left:10px solid var(--c);background:#fff;border-radius:10px;padding:8px 12px;font-size:20px}
+.orow span{flex:1}.orow button{width:48px;height:44px;font-size:20px;border-radius:10px;border:2px solid var(--line);background:#fff}
+.team .hd .ct small{font-size:.6em;margin-left:4px}
+.gwrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.gwrap .gblk{margin-bottom:0}.gwrap .gblk.o{grid-column:1/-1}
+.gwrap .pool{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media (max-width:640px){.gwrap{grid-template-columns:1fr}}
+.turn .need{background:var(--lime);color:var(--g);border-radius:10px;padding:4px 12px;font-weight:800}
+.turn .need.free{background:#eef2ec;color:var(--mut);font-weight:600}
+.team .nx{font-weight:700;color:var(--g)}
+.empty{color:var(--mut);font-size:20px;padding:20px;text-align:center;background:#fff;border-radius:14px}
+/* 底部 */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.btn{border:0;border-radius:14px;padding:14px 22px;font-size:21px;font-weight:800;background:var(--g);color:#fff;white-space:nowrap}
+.btn.lime{background:var(--lime);color:var(--g)}
+.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g)}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.35}
+.foot .mid{flex:1;font-size:20px;text-align:center;color:var(--mut);min-width:0}
+.foot .mid b{color:var(--ink);font-size:24px}
+.toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-30px);opacity:0;z-index:90;background:var(--g);color:#fff;border-radius:18px;padding:16px 28px;font-size:30px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:all .25s;pointer-events:none;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast em{font-style:normal;color:var(--lime)}
+.fly{position:fixed;z-index:80;pointer-events:none;margin:0;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s}
+/* 對話框 */
+.mask{position:fixed;inset:0;z-index:70;background:rgba(10,30,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:#fff;border-radius:20px;padding:22px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.dlg h3{margin:0 0 12px;font-size:24px}
+.dlg p{font-size:20px;margin:8px 0}
+.dlg .acts{display:flex;gap:12px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.dlg.wide{max-width:1400px}
+/* 設定 */
+.card{background:#fff;border-radius:18px;padding:18px 20px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:22px}
+.hint{color:var(--mut);font-size:16px}
+.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.capset{border:2px solid var(--line);border-radius:14px;padding:12px;border-top:8px solid var(--c)}
+.capset label{display:block;font-size:15px;color:var(--mut);margin:4px 0 2px}
+.capset select,.capset input{width:100%;border:2px solid var(--line);border-radius:10px;padding:9px 10px;font-size:19px;background:#fff}
+.radios{display:flex;flex-wrap:wrap;gap:10px}
+.radios button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 18px;font-size:20px}
+.radios button.on{border-color:var(--g);background:var(--g);color:#fff;font-weight:700}
+.sw{display:flex;align-items:center;gap:12px;font-size:20px}
+.sw input{width:28px;height:28px}
+.rlist button{display:block;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:18px}
+/* 確認名單 */
+.final{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+.final .col{border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.final .col h4{margin:0;background:var(--g);color:#fff;padding:10px 12px;font-size:22px;border-top:8px solid var(--c)}
+.final .col h4 small{display:block;color:var(--lime);font-size:16px;font-weight:600}
+.final ol{margin:0;padding:8px 12px 10px 36px;font-size:19px}
+.final li .pid{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:6px}
+.warnbox{background:#fff4e5;border:1px solid #e0a050;color:#6a3a00;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:18px}
+.donebar{background:var(--lime);color:var(--g);border-radius:14px;padding:12px 18px;font-size:22px;font-weight:800;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.donebar span{flex:1}
+@media (max-width:1000px) and (orientation:portrait){.teams,.final{grid-template-columns:repeat(2,minmax(0,1fr))}.team{min-height:200px}}
+@media (max-width:1000px){.turn .ord{flex-basis:100%;margin-left:0;text-align:left}}
+@media (max-width:640px){.turn{font-size:18px}.turn b{font-size:22px}.turn .ord{display:none}.foot .mid{display:none}.foot{justify-content:space-between}.teams,.final{grid-template-columns:repeat(2,minmax(0,1fr))}.team .hd .nm{font-size:22px}.tile{font-size:22px;min-height:64px}.pool{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.btn{padding:12px 14px;font-size:18px}.toast{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="top"><a href="./" id="back" aria-label="返回">‹</a><h1 id="ttl">分隊選人</h1><span class="sync" id="sync">載入中…</span><button class="tbtn" id="setBtn" type="button" hidden>設定</button></div>
+<div class="wrap" id="app"></div>
+<div class="foot" id="foot" hidden>
+  <button class="btn ghost" id="undo" type="button">↶ 復原上一步</button>
+  <div class="mid" id="mid"></div>
+  <button class="btn lime" id="finish" type="button">完成分組・確認名單</button>
+</div>
+<div class="toast" id="toast"></div>
+<div id="proj" class="projv" hidden></div>
+<div id="printArea"></div>
+<div id="modal"></div>
+
+<script>
+'use strict';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
+const API = (function () {
+  const q = new URLSearchParams(location.search).get('api');
+  if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
+  try { return sessionStorage.getItem('yj_api') || DEFAULT_API; } catch (e) { return DEFAULT_API; }
+})();
+let TK = (function () {
+  const h = new URLSearchParams(location.hash.slice(1)).get('tk');
+  if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
+  try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
+})();
+const FROM_APP = /[?&]app=1/.test(location.search);
+try { if (window.self !== window.top) document.getElementById('back').style.display = 'none'; } catch (e) {}
+if (FROM_APP) document.getElementById('back').addEventListener('click', e => { e.preventDefault(); if (history.length > 1) history.back(); });
+
+const COLORS = ['#D5F34B', '#4FB8FF', '#FF9A3C', '#FF6FAE', '#A88BFF', '#3DD68C'];   // 高對比、投影看得清楚
+const CNAME = ['萊姆綠', '天藍', '橘', '桃紅', '紫', '翠綠'];
+const MAXT = 4;   // 隊數 2～4
+function tcol(i) { const t = st && st.teams[i]; return t && t.color ? t.color : COLORS[i % COLORS.length]; }
+// ── 活動預設（技術債：12/17 冬訓分組專用；活動結束後整段清空即可，頁面照樣可以手動設定）──
+// 只放球員編號；名字、性別、隊伍一律即時讀 01 球員總表。網址 ?preset=winter1217 直接套用。
+const PRESETS = {
+  winter1217: { label: '12/17 冬訓分組（3 隊）', caps: ['007', '053', '051'],
+    pool: ['130', '118', '116', '134', '123', '020', '061', '124', '019', '059', '128', '135', '132', '133', '058', '062', '034', '024', '009', '129', '033', '054', '115', '122', '064', '131', '143', '065', '037', '056', '060', '012', '121', '014', '068', '089', '112', '127', '144', '002', '052', '004'] },
+};
+// 「寫入球員總表隊伍」按鈕：預設關。Mark 核准最後名單後才改成 true 重新上傳（後台本來就只准管理者）。
+const APPLY_ON = true;
+// 顯示名稱例外（Mark 指定：有英文名的用英文名；總表姓名是中文、但平常叫英文名的才放這裡）。其他人一律顯示 01 球員姓名，不用暱稱。
+const NAME_SHOW = { '130': 'Dylan' };
+const NOT_TEAM = { '大隊': 1, '小隊': 1, '私課': 1 };
+const npid = x => String(x == null ? '' : x).trim().replace(/^0+(?=\d)/, '');   // 007 和 7 當成同一個
+const resolve = ids => ids.map(x => (roster.find(p => npid(p.id) === npid(x)) || {}).id || x);   // 預設名單的編號 → 總表裡實際的編號
+const hsh = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const NS = 'yj_draft|' + hsh(API) + '|';   // 正式／測試後台分開存
+const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(NS + k) || 'null'); localStorage.setItem(NS + k, JSON.stringify(v)); return true; } catch (e) { return v === undefined ? null : false; } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nowTPE = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
+const $ = id => document.getElementById(id);
+const DEV = (function () { let d = LS('dev'); if (!d) { d = Math.random().toString(36).slice(2, 8) + 'x'; LS('dev', d); } return d; })();   // 這台平板的代號（紀錄序號用）
+if (!LS('dev')) toast('這台裝置不能存資料（可能是無痕模式），重新整理會不見，請換一般模式', 6000);
+
+let roster = LS('roster') || [];
+let rmap = {};
+let st = null;             // 這一場
+let sel = '';              // 點選中的選手編號
+let busy = false;          // 動畫中
+let isAdmin = !!LS('admin');   // 後台說了算（draftGet 回的 admin），這裡只決定要不要顯示按鈕
+const view = { q: '', g: '', grp: '大隊' };
+
+function toast(html, ms) { const t = $('toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms || 2200); }
+function setSync(cls, txt) { const s = $('sync'); s.className = 'sync ' + cls; s.textContent = txt; }
+
+async function api(params) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: TK }, params)) });
+  const d = await r.json();
+  if (d && d.needLogin) { const e = new Error(d.error || '請先登入'); e.needLogin = true; throw e; }
+  if (d && d.error) throw new Error(d.error);
+  return d;
+}
+
+// ───────── 登入（蓋在畫面上，底下的分組不會不見） ─────────
+function loginBox(msg) {
+  if ($('loginForm')) return;
+  modal(`<form class="dlg" id="loginForm" autocomplete="on"><h3>教練登入</h3><p class="hint">${esc(msg || '請用教練帳號登入（跟網頁版同一組）。分組資料已經存在這台，不會不見。')}</p>
+    <p><input class="search" style="max-width:none;width:100%" name="username" id="lu" placeholder="教練帳號" autocomplete="username" autocapitalize="none" spellcheck="false" required></p>
+    <p><input class="search" style="max-width:none;width:100%" name="password" id="lp" type="password" placeholder="密碼" autocomplete="current-password" required></p>
+    <p class="hint" id="le"></p><div class="acts"><button class="btn" id="lb">登入</button></div></form>`, true);
+  $('loginForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const b = $('lb'), e = $('le'); b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
+    try {
+      const r = await (await fetch(API + '?' + new URLSearchParams({ action: 'login', user: $('lu').value.trim(), pass: $('lp').value }))).json();
+      if (!r.token) throw new Error(r.error || '登入失敗');
+      TK = r.token;
+      try { localStorage.setItem('yj_token', r.token); localStorage.setItem('yj_user', r.name || ''); sessionStorage.removeItem('yj_tk'); } catch (x) {}
+      closeModal(); boot();
+    } catch (x) { e.textContent = x.message; b.disabled = false; b.textContent = '登入'; }
+  };
+}
+function modal(html, sticky) {
+  const m = $('modal');
+  m.innerHTML = `<div class="mask" id="mask">${html}</div>`;
+  if (!sticky) $('mask').addEventListener('click', e => { if (e.target.id === 'mask') closeModal(); });
+}
+function closeModal() { $('modal').innerHTML = ''; }
+function ask(title, body, okText, cls) {
+  return new Promise(res => {
+    modal(`<div class="dlg"><h3>${title}</h3>${body ? '<p>' + body + '</p>' : ''}<div class="acts"><button class="btn ghost" id="aNo" type="button">取消</button><button class="btn ${cls || ''}" id="aOk" type="button">${okText || '確定'}</button></div></div>`);
+    $('aNo').onclick = () => { closeModal(); res(false); };
+    $('aOk').onclick = () => { closeModal(); res(true); };
+  });
+}
+
+// ───────── 狀態 ─────────
+function saveSt() { if (st) { const ok = LS('d:' + st.id, st); LS('cur', st.id); if (!ok) setSync('err', '這台存不進去！'); } }
+function teamOf(pid) { for (let i = 0; i < st.teams.length; i++) if (st.teams[i].cap === pid || st.teams[i].m.some(x => x.pid === pid)) return i; return -1; }
+function pickCount() { return st.teams.reduce((a, t) => a + t.m.length, 0); }
+function ordOf(s) { const n = s.teams.length; return s.order && s.order.length === n ? s.order : Array.from({ length: n }, (_, i) => ((s.first || 0) + i) % n); }
+function expected() {
+  const n = st.teams.length, k = pickCount(), r = Math.floor(k / n);
+  let pos = k % n; if (st.snake && r % 2 === 1) pos = n - 1 - pos;
+  return ordOf(st)[pos];
+}
+// ── 男女輪流：每隊下一個要選的性別（看這隊最後選進來的人；第一個照設定）。完全由目前名單算出來，所以復原會跟著退回 ──
+const GN = { '男': '男生', '女': '女生' };
+function gOf(pid) { const p = rmap[pid]; return p && (p.gender === '男' || p.gender === '女') ? p.gender : ''; }
+function leftOf(g) { return roster.filter(p => teamOf(p.id) < 0 && inPool(p) && p.gender === g).length; }
+function needOf(ti) {   // { g:'男'|'女'|'', why }
+  const t = st.teams[ti]; let g = '';
+  if (st.alt === false) return { g: '', off: 1 };
+  if (!t.m.length) g = st.firstG || '';
+  else { const last = gOf(t.m[t.m.length - 1].pid); g = last === '男' ? '女' : last === '女' ? '男' : ''; }
+  const out = poolLeft() && !leftOf('女') ? '女' : poolLeft() && !leftOf('男') ? '男' : '';
+  if (out) return { g: '', out: out };   // 有一個性別選完了 → 接下來不分男女
+  return { g: g };
+}
+function poolLeft() { return roster.filter(p => teamOf(p.id) < 0 && inPool(p)).length; }
+function outMsg(g) { return GN[g] + '已全部選完，接下來不分男女'; }
+// ── 人數目標：全部人（含隊長）平均分，除不盡的差 1 人 ──
+function sizesFor(tot, n) { const lo = Math.floor(tot / n), r = tot % n; return Array.from({ length: n }, (_, pos) => lo + (pos < r ? 1 : 0)); }   // 依選人順序，前面的多 1 人
+function tgtOf(i) { const n = st.teams.length, sz = sizesFor(pickCount() + n + poolLeft(), n); return sz[ordOf(st).indexOf(i)]; }
+function sizeOf(i) { return st.teams[i].m.length + 1; }
+function orderText() {
+  const a = ordOf(st).map(i => st.teams[i].capName);
+  return a.join(' → ') + (st.snake ? '，下一輪倒過來' : '，每輪同一個順序');
+}
+function setupData() { return { teams: st.teams.map(t => ({ cap: t.cap, capName: t.capName, name: t.name, key: t.key || '', color: t.color || '' })), order: ordOf(st), first: ordOf(st)[0], snake: st.snake, alt: st.alt !== false, firstG: st.firstG || '', cap: st.cap || 0, pool: st.pool, extra: st.extra || [], label: st.label || '' }; }
+function applySetupData(s, d) { s.order = d.order || null; s.first = d.first || 0; s.snake = !!d.snake; s.alt = d.alt !== false; s.firstG = d.firstG || ''; s.cap = +d.cap || 0; s.extra = d.extra || s.extra || []; (d.teams || []).forEach((t, i) => { if (s.teams[i] && t.color) s.teams[i].color = t.color; }); }
+function op(act, o) {
+  st.seq++;
+  st.out.push(Object.assign({ seq: st.seq, act: act, at: nowTPE() }, o));
+  saveSt(); flush();
+}
+
+// ───────── 背景送後台（失敗就留著，自動重送） ─────────
+let sending = false, retryT = 0;
+async function flush() {
+  if (!st || sending) return;
+  clearTimeout(retryT);
+  if (!st.out.length) { setSync('ok', '✓ 已存到雲端'); return; }
+  setSync('busy', '未同步 ' + st.out.length + ' 筆・上傳中…');
+  sending = true;
+  const batch = st.out.slice(0, 100), id = st.id;
+  try {
+    await api({ action: 'draftSave', id: id, dev: DEV, ops: JSON.stringify(batch) });
+    if (st && st.id === id) { const done = {}; batch.forEach(o => { done[o.seq] = 1; }); st.out = st.out.filter(o => !done[o.seq]); saveSt(); }
+    sending = false;
+    if (st && st.out.length) return flush();
+    setSync('ok', '✓ 已存到雲端');
+  } catch (e) {
+    sending = false;
+    if (e.needLogin) { setSync('err', st.out.length + ' 筆還沒上傳・請登入'); loginBox('登入過期了，登入後會自動補送（' + st.out.length + ' 筆，已存在這台）。'); return; }
+    const off = e instanceof TypeError;
+    setSync(off ? 'off' : 'err', '未同步 ' + st.out.length + ' 筆' + (off ? '（離線，存在這台）' : '（存在這台，自動重試）'));
+    if (!off) toast('雲端存檔失敗：' + esc(e.message) + '<br><small>資料都在這台，會自動重送</small>', 4000);
+    retryT = setTimeout(flush, off ? 5000 : 10000);
+  }
+}
+window.addEventListener('online', () => flush());
+
+// ───────── 開場 ─────────
+async function boot() {
+  rmap = {}; roster.forEach(p => { rmap[p.id] = p; });
+  const cur = LS('cur'); st = cur ? LS('d:' + cur) : null;
+  if (st) { renderMain(); flush(); }
+  else setupScreen();
+  if (!TK) { setSync('err', '未登入'); loginBox(); return; }
+  try {
+    const d = await api({ action: 'draftGet' });
+    roster = (d.roster || []).map(p => Object.assign({}, p, { id: String(p.id), name: NAME_SHOW[npid(p.id).padStart(3, '0')] || String(p.name).trim() }));
+    LS('roster', roster); rmap = {}; roster.forEach(p => { rmap[p.id] = p; });
+    cloudDrafts = d.drafts || []; isAdmin = !!d.admin; LS('admin', isAdmin);
+    if (st) { renderMain(); if (!st.out.length) setSync('ok', '✓ 已存到雲端'); } else { setupScreen(); setSync('ok', '✓ 名單已載入（' + roster.length + ' 人）'); }
+  } catch (e) {
+    if (e.needLogin) { setSync('err', '請登入'); loginBox(); return; }
+    setSync(e instanceof TypeError ? 'off' : 'err', e instanceof TypeError ? '離線（用這台存的名單）' : '讀取失敗');
+    if (!(e instanceof TypeError)) toast('讀名單失敗：' + esc(e.message), 4000);
+    if (!st) setupScreen();
+  }
+}
+let cloudDrafts = [];
+
+// ───────── 設定畫面 ─────────
+let setup = null;
+function setupScreen() {
+  $('foot').hidden = true; $('setBtn').hidden = true; $('ttl').textContent = '分隊選人・開場設定';
+  document.body.classList.remove('picking');
+  if (!setup) {
+    const U = new URLSearchParams(location.search), list = k => (U.get(k) || '').split(',').map(s => s.trim()).filter(Boolean);
+    const pr = PRESETS[U.get('preset')] || null;
+    const caps = (pr ? pr.caps : list('caps')).slice(0, MAXT), pool = pr ? pr.pool.slice() : list('pool');
+    setup = newSetup(caps, pool.length ? pool : null, pr ? pr.label : '');
+  }
+  const teamVals = [...new Set(roster.map(p => p.team).filter(t => t && !NOT_TEAM[t]))].sort();
+  const keyOpts = i => { const k = keyOf(i); const vals = teamVals.includes(k) || !k ? teamVals : teamVals.concat([k]); return `<option value="">（不寫入隊伍）</option>` + vals.map(v => `<option value="${esc(v)}"${v === k ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
+  if (!setup.colors) setup = Object.assign(newSetup([], setup.pool, setup.label), setup, { colors: [0, 1, 2, 3], order: [0, 1, 2, 3] });
+  if (roster.length) { setup.caps = resolve(setup.caps.map(c => c || '')).map(c => c || ''); if (setup.pool) setup.pool = resolve(setup.pool); }
+  const missing = setup.pool ? setup.pool.filter(id => !rmap[id]) : [];
+  const opts = sortPlayers(roster.slice()).map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.group && !/大隊/.test(p.group) ? '（' + esc(p.group) + '）' : ''}${p.status === '暫停' ? '・暫停' : ''}</option>`).join('');
+  const local = LS('cur') ? LS('d:' + LS('cur')) : null;
+  let h = '';
+  const bak = !local && LS('bak') ? LS('d:' + LS('bak')) : null;
+  if (bak) h += `<div class="card"><h2>找回上一場（重新開始前的備份）</h2><p class="hint">${esc(bak.teams.map(t => t.name).join('、'))}・已選 ${bak.teams.reduce((a, t) => a + t.m.length, 0)} 人</p><button class="btn ghost" id="resumeBak" type="button">找回上一場</button></div>`;
+  if (local) h += `<div class="card"><h2>這台有一場還沒結束的</h2><p class="hint">${esc(local.teams.map(t => t.name).join('、'))}・已選 ${local.teams.reduce((a, t) => a + t.m.length, 0)} 人${local.confirmed ? '・已確認' : ''}</p><button class="btn" id="resumeLocal" type="button">回到這一場</button></div>`;
+  const presetBtns = Object.keys(PRESETS).map(k => `<button type="button" class="btn ghost" data-preset="${esc(k)}">套用：${esc(PRESETS[k].label)}</button>`).join(' ');
+  if (presetBtns) h += `<div class="card"><h2>快速套用</h2><div class="radios">${presetBtns}</div><p class="hint">會帶入隊長和選人名單；套用後每一項都還能改。</p></div>`;
+  h += `<div class="card"><h2>幾隊？</h2><div class="radios" id="nSel">${[2, 3, 4].map(k => `<button type="button" data-n="${k}" class="${setup.n === k ? 'on' : ''}">${k} 隊</button>`).join('')}</div></div>
+  <div class="card"><h2>隊長</h2><p class="hint">選隊長；隊名會自動用「隊長名＋隊」，要改可以直接打。</p><div class="caps">${Array.from({ length: setup.n }, (_, i) => `
+    <div class="capset" style="--c:${COLORS[setup.colors[i]]}"><label>第 ${i + 1} 隊隊長</label><select data-cap="${i}"><option value="">— 選隊長 —</option>${opts}</select>
+    <label>隊名</label><input data-name="${i}" placeholder="（自動）" value="${esc(setup.names[i])}">
+    <label>顏色</label><div class="sw6">${COLORS.map((c, j) => `<button type="button" data-col="${i}:${j}" class="${setup.colors[i] === j ? 'on' : ''}${setup.colors.slice(0, setup.n).some((x, k) => k !== i && x === j) ? ' used' : ''}" style="background:${c}" aria-label="${CNAME[j]}" title="${CNAME[j]}"></button>`).join('')}</div>
+    <label>確認後寫進總表的「隊伍」</label><select data-key="${i}">${keyOpts(i)}</select></div>`).join('')}</div>
+    <p class="hint">「隊伍」預設是隊長現在在總表的隊伍；選人過程不會改總表，要等確認名單後，管理者另外按「寫入球員總表隊伍」。</p></div>
+  <div class="card"><h2>選人名單</h2>${setup.pool ? `<p><b id="poolN">${setupPool().length} 人</b>${setup.label ? '（' + esc(setup.label) + '）' : ''}・選了當隊長的人會自動從名單拿掉，換掉就回來</p>${missing.length ? `<div class="warnbox">這些編號在總表找不到，不會出現：${missing.map(esc).join('、')}</div>` : ''}<button class="btn ghost" type="button" id="poolAll">改成：全部大隊在訓的人</button>` : '<p>大隊在訓的人（暫停的不列）</p>'}<p class="hint">名單外的人，管理者可以在選人畫面用「＋加人」加進來。</p></div>
+  <div class="card"><h2>選人順序</h2><p>猜拳贏的先選（點一下就排到第一）：</p><div class="radios" id="firstSel"></div>
+  <div class="ordl" id="ordList"></div>
+  <p style="margin-top:14px"><label class="sw"><input type="checkbox" id="snake" ${setup.snake ? 'checked' : ''}> 蛇形順序（第二輪倒過來，比較公平）</label></p>
+  <p class="hint" id="ordHint"></p></div>
+  <div class="card"><h2>人數</h2><p id="sugg"></p><p><label>每隊上限（可不填）：<input type="number" id="capIn" min="2" max="60" inputmode="numeric" style="width:90px;font-size:20px" value="${esc(setup.cap)}"> 人</label></p><p class="hint">到建議人數或上限時會跳提醒，不會擋。</p></div>
+  <div class="card"><h2>男女輪流</h2><p><label class="sw"><input type="checkbox" id="altOn" ${setup.alt !== false ? 'checked' : ''}> 每隊一男一女輪流選</label></p><p>每隊第一個選：</p><div class="radios" id="fgSel">${[['', '不限'], ['男', '男生'], ['女', '女生']].map(x => `<button type="button" data-fg="${x[0]}" class="${(setup.firstG || '') === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+  <p class="hint">之後每一隊照「上一個選的人」換性別；某個性別選完了就自動不分男女。</p></div>
+  <div class="card"><button class="btn lime" id="startBtn" type="button" style="width:100%;font-size:24px;padding:18px">開始選人</button><p class="hint" id="setErr"></p></div>`;
+  if (cloudDrafts.length) h += `<div class="card"><h2>從雲端接續（換平板時用）</h2><p class="hint">同一場請只用一台平板操作。</p><div class="rlist">${cloudDrafts.map(d => {
+    let nm = ''; try { nm = (JSON.parse(d.setup || '{}').teams || []).map(t => t.name).join('、'); } catch (e) {}
+    return `<button type="button" data-cloud="${esc(d.id)}">${esc(nm || d.id)}<br><span class="hint">${esc(d.last)}・${d.n} 筆紀錄${d.confirmed ? '・已確認' : ''}・${esc(d.coach)}</span></button>`;
+  }).join('')}</div></div>`;
+  $('app').innerHTML = h;
+  document.querySelectorAll('[data-col]').forEach(b => { b.onclick = () => { const [i, j] = b.dataset.col.split(':').map(Number); const k = setup.colors.slice(0, setup.n).indexOf(j); if (k >= 0 && k !== i) setup.colors[k] = setup.colors[i]; setup.colors[i] = j; setupScreen(); }; });
+  $('capIn').oninput = e => { setup.cap = e.target.value.trim(); };
+  $('altOn').onchange = e => { setup.alt = e.target.checked; };
+  document.querySelectorAll('[data-cap]').forEach(s => { s.value = setup.caps[+s.dataset.cap] || ''; s.onchange = () => { setup.caps[+s.dataset.cap] = s.value; setup.keys[+s.dataset.cap] = null; setupScreen(); }; });
+  document.querySelectorAll('[data-name]').forEach(s => { s.oninput = () => { setup.names[+s.dataset.name] = s.value.trim(); drawFirst(); }; });
+  document.querySelectorAll('[data-key]').forEach(s => { s.onchange = () => { setup.keys[+s.dataset.key] = s.value; }; });
+  document.querySelectorAll('[data-preset]').forEach(b => { b.onclick = () => { const pr = PRESETS[b.dataset.preset]; setup = newSetup(pr.caps, pr.pool.slice(), pr.label); setupScreen(); }; });
+  if ($('poolAll')) $('poolAll').onclick = () => { setup.pool = null; setup.label = ''; setupScreen(); };
+  document.querySelectorAll('#nSel [data-n]').forEach(b => { b.onclick = () => { setup.n = +b.dataset.n; setupScreen(); }; });
+  $('snake').onchange = e => { setup.snake = e.target.checked; drawFirst(); };
+  document.querySelectorAll('[data-fg]').forEach(b => { b.onclick = () => { setup.firstG = b.dataset.fg; document.querySelectorAll('[data-fg]').forEach(x => x.classList.toggle('on', x === b)); }; });
+  $('startBtn').onclick = startDraft;
+  if ($('resumeBak')) $('resumeBak').onclick = () => { st = bak; LS('bak', null); saveSt(); renderMain(); flush(); };
+  if ($('resumeLocal')) $('resumeLocal').onclick = () => { st = local; renderMain(); flush(); };
+  document.querySelectorAll('[data-cloud]').forEach(b => { b.onclick = () => resumeCloud(b.dataset.cloud); });
+  drawFirst();
+}
+function newSetup(caps, pool, label) {
+  const n = caps.length >= 2 && caps.length <= MAXT ? caps.length : 3;
+  return { n: n, caps: Array.from({ length: MAXT }, (_, i) => caps[i] || ''), names: Array(MAXT).fill(''), keys: Array(MAXT).fill(null), colors: Array.from({ length: MAXT }, (_, i) => i),
+           order: Array.from({ length: MAXT }, (_, i) => i), snake: true, alt: true, firstG: '', cap: '', pool: pool, label: label || '' };
+}
+function setupFromSt(s) {   // 重新開始：沿用上一場的設定當預設
+  const n = s.teams.length, o = ordOf(s);
+  const su = newSetup(s.teams.map(t => t.cap), s.pool ? s.pool.slice() : null, s.label);
+  s.teams.forEach((t, i) => { su.names[i] = t.name === (t.capName + '隊') ? '' : t.name; su.keys[i] = t.key || ''; const ci = COLORS.indexOf(t.color); if (ci >= 0) su.colors[i] = ci; });
+  su.order = o.concat(su.order.filter(i => !o.includes(i))); su.snake = s.snake; su.alt = s.alt !== false; su.firstG = s.firstG || ''; su.cap = s.cap || ''; su.n = n;
+  return su;
+}
+function setupPool() { return setup.pool ? [...new Set(setup.pool)].filter(x => rmap[x] && !setup.caps.slice(0, setup.n).some(c => c && npid(c) === npid(x))) : null; }
+function keyOf(i) { if (setup.keys[i] != null) return setup.keys[i]; const p = rmap[setup.caps[i]]; return p && p.team && !NOT_TEAM[p.team] ? p.team : ''; }
+function capName(i) { const p = rmap[setup.caps[i]]; return p ? p.name : ''; }
+function teamName(i) { return setup.names[i] || (capName(i) ? capName(i) + '隊' : '第 ' + (i + 1) + ' 隊'); }
+function drawFirst() {
+  const ord = setup.order.filter(i => i < setup.n);
+  const nm = i => capName(i) || '第 ' + (i + 1) + ' 隊';
+  $('firstSel').innerHTML = Array.from({ length: setup.n }, (_, i) => `<button type="button" data-f="${i}" class="${ord[0] === i ? 'on' : ''}">${esc(nm(i))}</button>`).join('');
+  document.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { const i = +b.dataset.f; setup.order = [i].concat(setup.order.filter(x => x !== i)); drawFirst(); }; });
+  $('ordList').innerHTML = ord.map((i, pos) => `<div class="orow" style="--c:${COLORS[setup.colors[i]]}"><b>${pos + 1}</b><span>${esc(teamName(i))}</span><button type="button" data-up="${pos}" ${pos ? '' : 'disabled'} aria-label="往前">▲</button><button type="button" data-dn="${pos}" ${pos < ord.length - 1 ? '' : 'disabled'} aria-label="往後">▼</button></div>`).join('');
+  const mv = (pos, d) => { const o = setup.order.filter(i => i < setup.n), rest = setup.order.filter(i => i >= setup.n); [o[pos], o[pos + d]] = [o[pos + d], o[pos]]; setup.order = o.concat(rest); drawFirst(); };
+  document.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => mv(+b.dataset.up, -1); });
+  document.querySelectorAll('[data-dn]').forEach(b => { b.onclick = () => mv(+b.dataset.dn, 1); });
+  $('ordHint').textContent = '順序：' + ord.map(i => nm(i)).join(' → ') + (setup.snake ? '，第二輪倒過來' : '，每輪同一個順序');
+  document.querySelectorAll('[data-name]').forEach(s => { s.placeholder = teamName(+s.dataset.name); });
+  const pool = setupPool(); if ($('poolN') && pool) $('poolN').textContent = pool.length + ' 人';
+  if (pool) { const tot = pool.length + setup.n, sz = sizesFor(tot, setup.n); $('sugg').innerHTML = `共 <b>${tot}</b> 人（隊長 ${setup.n}＋名單 ${pool.length}）・建議每隊：` + ord.map((i, pos) => `${esc(teamName(i))} <b>${sz[pos]}</b>`).join('、'); }
+  else $('sugg').textContent = '名單是「全部大隊在訓」，人數依實際名單計算。';
+}
+async function startDraft() {
+  const caps = setup.caps.slice(0, setup.n);
+  if (caps.some(c => !c || !rmap[c])) { $('setErr').textContent = roster.length ? '每一隊都要選隊長' : '名單還沒載入，請稍等或檢查網路'; return; }
+  if (new Set(caps).size !== caps.length) { $('setErr').textContent = '同一個人不能當兩隊的隊長'; return; }
+  const cols = setup.colors.slice(0, setup.n); if (new Set(cols).size !== cols.length) { $('setErr').textContent = '每一隊要用不同的顏色'; return; }
+  const keys = caps.map((c, i) => keyOf(i)), kk = keys.filter(Boolean);
+  if (new Set(kk).size !== kk.length) { $('setErr').textContent = '兩隊不能寫進同一個「隊伍」'; return; }
+  const local = LS('cur') ? LS('d:' + LS('cur')) : null;
+  if (local && !local.confirmed && !(await ask('開一場新的？', '這台還有一場沒確認的分組，開新的之後還是可以在「設定」找回來。', '開新的一場'))) return;
+  const d = new Date(Date.now() + 8 * 3600e3);
+  const id = 'D' + d.toISOString().slice(0, 16).replace(/[-:T]/g, '') + Math.random().toString(36).slice(2, 5);
+  const order = setup.order.filter(i => i < setup.n);
+  st = { id: id, v: 2, created: nowTPE(), teams: caps.map((c, i) => ({ cap: c, capName: capName(i), name: teamName(i), key: keys[i], color: COLORS[setup.colors[i]], m: [] })), order: order, first: order[0], snake: setup.snake, alt: setup.alt !== false, firstG: setup.firstG || '', cap: +setup.cap || 0,
+         pool: setupPool(), extra: [], label: setup.label || '', hist: [], seq: 0, out: [], confirmed: '' };
+  const ids = LS('ids') || []; ids.unshift(id); LS('ids', ids.slice(0, 20));
+  op('設定', { note: '開場', data: JSON.stringify(setupData()) });
+  renderMain();
+}
+async function resumeCloud(id) {
+  try {
+    setSync('busy', '讀取中…');
+    const d = await api({ action: 'draftGet', id: id });
+    const s = replay(id, d.ops || []);
+    if (!s) throw new Error('這場沒有開場設定');
+    st = s; saveSt(); renderMain(); setSync('ok', '✓ 已從雲端接續');
+  } catch (e) { setSync('err', '接續失敗'); toast('接續失敗：' + esc(e.message), 4000); }
+}
+function replay(id, ops) {
+  let s = null;
+  ops.forEach(o => {
+    if (o.act === '設定') {
+      let d = {}; try { d = JSON.parse(o.data || '{}'); } catch (e) {}
+      if (!d.teams) return;
+      if (!s) s = { id: id, v: 2, created: o.at, teams: d.teams.map(t => ({ cap: t.cap, capName: t.capName, name: t.name, key: t.key || '', color: t.color || '', m: [] })), pool: d.pool || null, extra: d.extra || [], label: d.label || '', hist: [], seq: 0, out: [], confirmed: '' };
+      applySetupData(s, d);
+      if (o.note === '確認後重新修改') s.confirmed = '';
+      return;
+    }
+    if (!s) return;
+    if (o.act === '寫入隊伍') { s.applied = o.at || '已寫入'; return; }
+    if (o.act === '還原隊伍') { s.applied = ''; return; }
+    if (o.act !== '加入' && o.act !== '移出' && o.act !== '確認') return;   // 其他（後台寫的紀錄）不影響名單
+    if (o.act !== '確認') s.teams.forEach(t => { t.m = t.m.filter(x => x.pid !== o.pid); });
+    if (o.act === '加入') { const t = s.teams.find(t => t.cap === o.cap); if (t) t.m.push({ pid: o.pid, name: o.name }); }
+    if (o.act === '確認') s.confirmed = o.at || '已確認';
+  });
+  return s;
+}
+
+// ───────── 主畫面 ─────────
+function sortPlayers(a) { return a.sort((x, y) => (/大隊/.test(y.group) - /大隊/.test(x.group)) || String(x.name).localeCompare(String(y.name), 'zh-Hant')); }
+function inPool(p) {
+  if (st.pool) return st.pool.includes(p.id) || (st.extra || []).includes(p.id);
+  if (view.grp === '大隊') return /大隊/.test(p.group) && p.status !== '暫停';
+  if (view.grp === '在訓') return p.status !== '暫停';
+  return true;
+}
+function notPickedList() {   // 原本就在這幾隊、這次沒被選（隊伍不會被改）
+  const keys = {}; st.teams.forEach(t => { if (t.key) keys[t.key] = 1; });
+  return roster.filter(p => keys[p.team] && teamOf(p.id) < 0);
+}
+function leftList() { return roster.filter(p => teamOf(p.id) < 0 && (st.pool ? inPool(p) : /大隊/.test(p.group) && p.status !== '暫停')); }
+function poolList() {
+  const q = view.q.trim().toLowerCase();
+  return sortPlayers(roster.filter(p => {
+    if (teamOf(p.id) >= 0) return false;
+    if (!inPool(p)) return false;
+    if (view.g && p.gender !== view.g) return false;
+    if (q && !(String(p.name).toLowerCase().includes(q) || String(p.id) === q || String(+p.id) === q)) return false;
+    return true;
+  }));
+}
+function renderMain() {
+  $('foot').hidden = false; $('setBtn').hidden = false; $('ttl').textContent = '分隊選人';
+  if (sel && teamOf(sel) >= 0) sel = '';
+  const n = st.teams.length, ex = st.confirmed ? -1 : expected(), k = pickCount();
+  let h = '';
+  if (st.confirmed) h += `<div class="donebar"><span>✓ 名單已確認（${esc(st.confirmed)}）${st.applied ? '<br><small>已寫入球員總表隊伍（' + esc(st.applied) + '）</small>' : ''}</span><button class="btn" type="button" id="showFinal">看名單／複製</button><button class="btn ghost" type="button" id="reopen">重新修改</button>${APPLY_ON && isAdmin && st.teams.some(t => t.key) ? '<button class="btn" type="button" id="applyBtn">寫入球員總表隊伍</button>' + (st.applied ? '<button class="btn ghost" type="button" id="revertBtn">還原寫入</button>' : '') : ''}</div>`;
+  else {
+    const t = st.teams[ex], nd = needOf(ex);
+    const need = nd.g ? `<span class="need" id="needTag">${esc(t.name)}・這次要選：${GN[nd.g]}</span>` : `<span class="need free" id="needTag">${nd.off ? '男女輪流：關' : nd.out ? outMsg(nd.out) : '這次男女不限'}</span>`;
+    const lb = leftOf('男'), lg = leftOf('女'), lt = poolLeft();
+    h += `<div class="turn" style="--c:${tcol(ex)}"><span class="no">第 ${k + 1} 順位</span><span>輪到 <b>${esc(t.capName)}</b> 選人</span>${need}<span class="left" id="leftTag">還剩 <b>${lt}</b> 人（男 ${lb}・女 ${lg}）</span><span class="ord">${esc(orderText())}</span></div>`;
+  }
+  h += `<div class="teams" style="--n:${n}">${st.teams.map((t, i) => {
+    const nd = st.confirmed ? {} : needOf(i);
+    const sub = (t.key ? '隊伍：' + esc(t.key) + '・' : '') + genderCount([t.cap].concat(t.m.map(x => x.pid))) + (st.confirmed ? '' : '・<span class="nx">下一個：' + (nd.g ? GN[nd.g] : '不限') + '</span>');
+    return `<div class="team${i === ex ? ' exp' : ''}" data-ti="${i}" style="--c:${tcol(i)}" role="button" aria-label="${esc(t.name)}">
+      <div class="hd"><span class="nm">${esc(t.name)}</span><span class="ct${sizeOf(i) > tgtOf(i) || (st.cap && sizeOf(i) > st.cap) ? ' over' : sizeOf(i) >= tgtOf(i) ? ' full' : ''}">${sizeOf(i)} / ${tgtOf(i)} 人${st.cap ? `<small>（上限 ${st.cap}）</small>` : ''}</span></div><span class="tag">輪到這隊</span>
+      <div class="sub">${sub}</div>
+      <div class="ms"><div class="chip cap">${esc(t.capName)}</div>${t.m.map(x => `<div class="chip" data-mem="${esc(x.pid)}">${esc(x.name)}</div>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+  const pl = poolList();
+  h += `<div class="bar"><h2>還沒分隊 ${pl.length} 人</h2><input class="search" id="q" placeholder="搜尋名字" value="${esc(view.q)}" autocomplete="off">
+    ${st.pool ? '' : `<span class="seg" id="grpSeg">${[['大隊', '大隊'], ['在訓', '全部在訓'], ['', '含暫停']].map(x => `<button type="button" data-grp="${x[0]}" class="${view.grp === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</span>`}
+    ${st.pool && isAdmin && !st.confirmed ? '<button class="btn ghost" type="button" id="addBtn">＋加人</button>' : ''}</div><div id="poolBox"></div>`;
+  $('app').innerHTML = h;
+  drawPool();
+  $('q').oninput = e => { view.q = e.target.value; drawPool(); };
+  document.querySelectorAll('[data-grp]').forEach(b => { b.onclick = () => { view.grp = b.dataset.grp; renderMain(); }; });
+  document.querySelectorAll('.team').forEach(el => { el.onclick = ev => { const m = ev.target.closest('[data-mem]'); if (m) return memberTap(m.dataset.mem, +el.dataset.ti); teamTap(+el.dataset.ti, el); }; });
+  if ($('showFinal')) $('showFinal').onclick = () => finalView(true);
+  if ($('reopen')) $('reopen').onclick = reopen;
+  if ($('addBtn')) $('addBtn').onclick = addPerson;
+  if ($('applyBtn')) $('applyBtn').onclick = applyFlow;
+  if ($('revertBtn')) $('revertBtn').onclick = revertFlow;
+  $('undo').disabled = !st.hist.length || !!st.confirmed;
+  $('finish').textContent = st.confirmed ? '看確認的名單' : '完成分組・確認名單';
+  drawMid();
+}
+function genderCount(pids) { let b = 0, g = 0; pids.forEach(p => { const x = rmap[p]; if (x && x.gender === '男') b++; else if (x && x.gender === '女') g++; }); return `男 ${b}・女 ${g}`; }
+function drawPool() {
+  const pl = poolList();
+  const tile = p => `<button type="button" class="tile${p.gender === '女' ? ' f' : ''}${sel === p.id ? ' sel' : ''}" data-pid="${esc(p.id)}">${esc(p.name)}${!st.pool && view.grp !== '大隊' && !/大隊/.test(p.group) ? '<span class="sm">' + esc(p.group || '未分組') + '</span>' : ''}${!st.pool && p.status === '暫停' ? '<span class="sm">暫停中</span>' : ''}</button>`;   // 預設名單模式：只顯示名字
+  let h = '';
+  if (!pl.length) h = `<div class="empty">${roster.length ? (view.q ? '找不到這個名字' : '這裡的人都分好隊了 🎉') : '名單還沒載入'}</div>`;
+  else {
+    const nd = st.confirmed ? {} : needOf(expected());
+    const b = pl.filter(p => p.gender === '男'), g = pl.filter(p => p.gender === '女'), o = pl.filter(p => p.gender !== '男' && p.gender !== '女');
+    const blk = (cls, gg, title, xs) => `<div class="gblk ${cls}${nd.g ? (nd.g === gg ? ' want' : ' dim') : ''}" data-gblk="${cls}"><h3>${title} ${xs.length}</h3>${xs.length ? `<div class="pool">${xs.map(tile).join('')}</div>` : '<p class="hint">（選完了）</p>'}</div>`;
+    h += '<div class="gwrap">' + blk('b', '男', '男生', b) + blk('g', '女', '女生', g) + (o.length ? blk('o', '?', '未填性別', o) : '') + '</div>';
+  }
+  $('poolBox').innerHTML = h;
+  document.querySelectorAll('.tile').forEach(b => { b.onclick = () => tileTap(b.dataset.pid); });
+}
+function drawMid() {
+  document.body.classList.toggle('picking', !!sel);
+  const p = sel && rmap[sel];
+  $('mid').innerHTML = st.confirmed ? '名單已確認' : p ? `<b>${esc(p.name)}</b> → 點隊長的框` : '先點自己的名字，再點隊長的框';
+}
+function tileTap(pid) {
+  if (st.confirmed) return toast('名單已確認；要改請按「重新修改」');
+  sel = sel === pid ? '' : pid;
+  document.querySelectorAll('.tile').forEach(b => b.classList.toggle('sel', b.dataset.pid === sel));
+  drawMid();
+}
+async function teamTap(ti, el) {
+  if (busy) return;
+  if (st.confirmed) return toast('名單已確認；要改請按「重新修改」');
+  if (!sel) return toast('先點選手的名字');
+  const p = rmap[sel]; if (!p) { sel = ''; return drawMid(); }
+  if (teamOf(p.id) >= 0) { sel = ''; renderMain(); return toast(esc(p.name) + ' 已經在隊裡了'); }   // 同一個人不會被分兩次
+  const nd = needOf(ti); let note = '';
+  const t1 = st.teams[ti], sz = sizeOf(ti), capHit = st.cap && sz >= st.cap, tgHit = sz >= tgtOf(ti) && st.teams.some((x, j) => j !== ti && sizeOf(j) < tgtOf(j));
+  if (capHit || tgHit) {   // 提醒、不擋
+    busy = true;
+    const ok = await ask(`⚠️ ${esc(t1.name)} 已經 ${sz} 人了`, (capHit ? `上限是每隊 ${st.cap} 人。` : `建議這隊 ${tgtOf(ti)} 人，別隊還沒到。`) + `確定還要加 ${esc(p.name)}？`, '還是加入', 'bad');
+    busy = false;
+    if (!ok) return;
+    note = capHit ? '超過上限人數' : '超過建議人數';
+  }
+  if (nd.g && p.gender !== nd.g) {
+    const t0 = st.teams[ti];
+    busy = true;
+    const ok = await ask('⚠️ 確定要例外嗎？', `${esc(t0.name)} 這次要選 <b>${GN[nd.g]}</b>，${esc(p.name)} 是${GN[p.gender] || '性別未填'}。<br>例外會記在紀錄裡。`, '確定例外', 'bad');
+    busy = false;
+    if (!ok) return;
+    note = (note ? note + '；' : '') + '性別例外（應選' + GN[nd.g] + '）';
+  }
+  const tileEl = document.querySelector(`.tile[data-pid="${CSS.escape(sel)}"]`);
+  busy = true;
+  const pid0 = p.id;
+  fly(tileEl, el, () => {
+    const t = st.teams[ti];
+    if (teamOf(pid0) >= 0) { busy = false; sel = ''; return renderMain(); }   // 連點兩下：第二下不算
+    t.m.push({ pid: p.id, name: p.name });
+    st.hist.push({ t: 'add', pid: p.id, ti: ti }); st.hist = st.hist.slice(-300);
+    sel = '';
+    op('加入', Object.assign({ pid: p.id, name: p.name, team: t.name, cap: t.cap }, note ? { note: note } : {}));
+    renderMain();
+    const blk = document.querySelector(`.team[data-ti="${ti}"]`); if (blk) blk.classList.add('flash');
+    const ch = document.querySelector(`.team[data-ti="${ti}"] [data-mem="${CSS.escape(p.id)}"]`); if (ch) { ch.classList.add('new'); ch.scrollIntoView({ block: 'nearest' }); }
+    toast(`${esc(p.name)} → <em>${esc(t.name)}</em>${note ? '<br><small>（' + esc(note) + '）</small>' : ''}`);
+    busy = false;
+  });
+}
+function fly(from, to, done) {
+  if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  const a = from.getBoundingClientRect(), box = to.querySelector('.ms') || to, b = box.getBoundingClientRect();
+  const c = from.cloneNode(true); c.classList.add('fly'); c.classList.remove('sel');
+  Object.assign(c.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', background: 'var(--lime)' });
+  document.body.appendChild(c); from.style.visibility = 'hidden';
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + Math.min(b.height, 120) / 2 - (a.top + a.height / 2);
+  requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(${dx}px,${dy}px) scale(.55)`; c.style.opacity = '.4'; }));
+  let fin = false; const end = () => { if (fin) return; fin = true; c.remove(); done(); };
+  c.addEventListener('transitionend', end); setTimeout(end, 650);
+}
+async function memberTap(pid, ti) {
+  if (st.confirmed) return toast('名單已確認；要改請按「重新修改」');
+  const t = st.teams[ti], i = t.m.findIndex(x => x.pid === pid); if (i < 0) return;
+  const x = t.m[i];
+  if (!(await ask(`把 ${esc(x.name)} 移出 ${esc(t.name)}？`, '會回到「還沒分隊」的名單，可以再選一次。', '移出', 'bad'))) return;
+  t.m.splice(i, 1);
+  st.hist.push({ t: 'rm', pid: x.pid, name: x.name, ti: ti, at: i });
+  op('移出', { pid: x.pid, name: x.name, team: t.name, cap: t.cap });
+  renderMain(); toast(`${esc(x.name)} 回到未分隊`);
+}
+function undo() {
+  if (busy || st.confirmed) return;
+  const h = st.hist.pop(); if (!h) return;
+  const t = st.teams[h.ti];
+  if (h.t === 'add') {
+    const i = t.m.findIndex(x => x.pid === h.pid); if (i < 0) { saveSt(); return renderMain(); }
+    const x = t.m.splice(i, 1)[0];
+    op('移出', { pid: x.pid, name: x.name, team: t.name, cap: t.cap, note: '復原上一步' });
+    renderMain(); toast(`已復原：${esc(x.name)} 回到未分隊`);
+  } else {
+    if (teamOf(h.pid) >= 0) { saveSt(); return renderMain(); }
+    t.m.splice(Math.min(h.at, t.m.length), 0, { pid: h.pid, name: h.name });
+    op('加入', { pid: h.pid, name: h.name, team: t.name, cap: t.cap, note: '復原上一步' });
+    renderMain(); toast(`已復原：${esc(h.name)} 回到 <em>${esc(t.name)}</em>`);
+  }
+}
+function finalText() {
+  return st.teams.map(t => `【${t.name}${t.key ? '（' + t.key + '）' : ''}】${t.m.length + 1} 人\n` + [`${t.cap} ${t.capName}（隊長）`].concat(t.m.map(x => `${x.pid} ${x.name}`)).join('\n')).join('\n\n');
+}
+function teamRows() { return st.teams.map((t, i) => ({ t: t, i: i, list: [{ pid: t.cap, name: t.capName, cap: 1 }].concat(t.m.map(x => ({ pid: x.pid, name: x.name }))) })); }
+function ratio(list) { let b = 0, g = 0; list.forEach(x => { const r = rmap[x.pid]; if (r && r.gender === '男') b++; else if (r && r.gender === '女') g++; }); return { b: b, g: g, txt: `男 ${b}・女 ${g}（${b}：${g}）` }; }
+function rosterHtml(cls) {
+  return `<div class="${cls}" style="--n:${st.teams.length}">${teamRows().map(r => `<div class="pcol" style="--c:${tcol(r.i)}"><h4>${esc(r.t.name)}</h4><div class="pr">${r.list.length} 人・${ratio(r.list).txt}</div><ol>${r.list.map(x => `<li><span class="pid">${esc(x.pid)}</span>${esc(x.name)}${x.cap ? '（隊長）' : ''}</li>`).join('')}</ol></div>`).join('')}</div>`;
+}
+function downloadCsv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['隊名', '隊伍', '順序', '球員編號', '姓名', '性別', '身分']];
+  teamRows().forEach(r => r.list.forEach((x, j) => rows.push([r.t.name, r.t.key || '', j + 1, "'" + x.pid, x.name, (rmap[x.pid] || {}).gender || '', x.cap ? '隊長' : '隊員'])));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '冬訓分組_' + st.id + (st.confirmed ? '' : '_草稿') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('已下載 CSV（存在這台）');
+}
+function printRoster() {
+  $('printArea').innerHTML = `<h1>${esc(st.label || '分隊名單')}${st.confirmed ? '' : '（草稿，尚未確認）'}</h1><p>${st.confirmed ? '確認時間 ' + esc(st.confirmed) : '列印時間 ' + esc(nowTPE())}・分組ID ${esc(st.id)}</p>` + rosterHtml('ptbl');
+  window.print();
+}
+function projView() {
+  closeModal();
+  $('proj').innerHTML = `<button class="btn" id="projX" type="button">關閉投影畫面</button><h1>${esc(st.label || '分隊名單')}${st.confirmed ? '' : '<small>（草稿）</small>'}</h1>` + rosterHtml('ptbl big');
+  $('proj').hidden = false; $('projX').onclick = () => { $('proj').hidden = true; };
+}
+function finalView(readonly) {
+  const n = st.teams.length;
+  const leftAll = leftList(), np = notPickedList();
+  modal(`<div class="dlg wide"><h3>${readonly ? '確認過的名單' : '最後名單，請確認'}</h3>
+    <div class="final" style="--n:${n}">${st.teams.map((t, i) => `<div class="col" style="--c:${tcol(i)}"><h4>${esc(t.name)}<small>${t.key ? '隊伍：' + esc(t.key) + '・' : ''}${t.m.length + 1} 人・${genderCount([t.cap].concat(t.m.map(x => x.pid)))}</small></h4>
+      <ol><li><span class="pid">${esc(t.cap)}</span><b>${esc(t.capName)}</b>（隊長）</li>${t.m.map(x => `<li><span class="pid">${esc(x.pid)}</span>${esc(x.name)}</li>`).join('')}</ol></div>`).join('')}</div>
+    ${leftAll.length ? `<div class="warnbox">選人名單還有 ${leftAll.length} 人沒分隊：${leftAll.map(p => esc(p.name)).join('、')}</div>` : ''}
+    ${np.length ? `<div class="warnbox"><b>原本有隊伍、這次沒被選（${np.length} 人）</b>：${np.map(p => esc(p.id) + ' ' + esc(p.name) + '（' + esc(p.team) + '）').join('、')}<br><small>寫入總表時這些人的隊伍不會被改，維持原樣。</small></div>` : ''}
+    <div class="acts"><button class="btn ghost" id="fProj" type="button">投影畫面</button><button class="btn ghost" id="fCsv" type="button">下載 CSV</button><button class="btn ghost" id="fPrint" type="button">列印／存 PDF</button><button class="btn ghost" id="fCopy" type="button">複製名單文字</button><button class="btn ghost" id="fBack" type="button">${readonly ? '關閉' : '返回修改'}</button>${readonly ? '' : '<button class="btn lime" id="fOk" type="button">確認名單</button>'}</div></div>`);
+  $('fBack').onclick = closeModal;
+  $('fCsv').onclick = downloadCsv; $('fPrint').onclick = printRoster; $('fProj').onclick = projView;
+  $('fCopy').onclick = async () => { try { await navigator.clipboard.writeText(finalText()); toast('已複製'); } catch (e) { toast('這台不能自動複製'); } };
+  if ($('fOk')) $('fOk').onclick = () => {
+    st.confirmed = nowTPE(); st.applied = '';
+    op('確認', { note: '最後名單', data: JSON.stringify({ teams: st.teams.map(t => ({ name: t.name, key: t.key || '', cap: t.cap, capName: t.capName, members: t.m })), unassigned: leftAll.map(p => ({ pid: p.id, name: p.name })), notPicked: np.map(p => ({ pid: p.id, name: p.name, team: p.team })) }) });
+    closeModal(); renderMain(); toast('✓ 名單已確認、已存');
+  };
+}
+function addPerson() {
+  modal(`<div class="dlg"><h3>＋加人（名單外的人）</h3><input class="search" style="max-width:none;width:100%" id="addQ" placeholder="打名字或編號" autocomplete="off"><div class="rlist" id="addList" style="margin-top:10px;max-height:50vh;overflow:auto"></div><div class="acts"><button class="btn ghost" id="addClose" type="button">關閉</button></div></div>`);
+  const draw = () => {
+    const q = $('addQ').value.trim().toLowerCase();
+    const xs = q ? sortPlayers(roster.filter(p => !inPool(p) && teamOf(p.id) < 0 && (p.name.toLowerCase().includes(q) || p.id === q || String(+p.id) === q))).slice(0, 30) : [];
+    $('addList').innerHTML = xs.length ? xs.map(p => `<button type="button" data-add="${esc(p.id)}">${esc(p.name)}<br><span class="hint">${esc(p.id)}・${esc(p.group || '未分組')}${p.status === '暫停' ? '・暫停中' : ''}${p.team ? '・現在隊伍 ' + esc(p.team) : ''}</span></button>`).join('') : `<p class="hint">${q ? '找不到（已經在名單裡的人不會出現）' : '打名字找人'}</p>`;
+    document.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => {
+      const p = rmap[b.dataset.add]; if (!p) return;
+      st.extra = (st.extra || []).concat([p.id]);
+      op('設定', { note: '加人：' + p.name + '（' + p.id + '）', data: JSON.stringify(setupData()) });
+      closeModal(); renderMain(); toast(`已加進名單：${esc(p.name)}`);
+    }; });
+  };
+  $('addQ').oninput = draw; $('addClose').onclick = closeModal; draw(); $('addQ').focus();
+}
+async function waitUploaded() {
+  for (let i = 0; i < 20 && st.out.length; i++) { await flush(); if (st.out.length) await new Promise(r => setTimeout(r, 1000)); }
+  if (st.out.length) throw new Error('名單還沒上傳到雲端（' + st.out.length + ' 筆），請檢查網路再按一次');
+}
+const chg = x => `<li><span class="pid">${esc(x.pid)}</span>${esc(x.name)}：${esc(x.from || '（空白）')} → <b>${esc(x.to || '（空白）')}</b></li>`;
+async function applyFlow() {
+  try {
+    setSync('busy', '讀取中…'); await waitUploaded();
+    const r = await api({ action: 'draftApply', id: st.id, mode: 'preview' });
+    setSync('ok', '✓ 已存到雲端');
+    modal(`<div class="dlg wide"><h3>寫入球員總表「隊伍」</h3>
+      <p>會改 <b>${r.changes.length}</b> 人；已經是對的 ${r.same.length} 人不用改。只改「隊伍」這一欄，每一格原本的值都會記下來，可以還原。</p>
+      ${r.changes.length ? `<ol class="final" style="display:block;padding-left:30px;font-size:18px">${r.changes.map(chg).join('')}</ol>` : ''}
+      ${r.missing.length ? `<div class="warnbox">總表找不到（或編號重複），不能寫：${r.missing.map(m => esc(m.pid) + ' ' + esc(m.name)).join('、')}</div>` : ''}
+      ${r.notPicked.length ? `<div class="warnbox"><b>原本有隊伍、這次沒被選（不會改）</b>：${r.notPicked.map(m => esc(m.pid) + ' ' + esc(m.name) + '（' + esc(m.team) + '）').join('、')}</div>` : ''}
+      <div class="acts"><button class="btn ghost" id="apNo" type="button">先不要</button>${r.changes.length && !r.missing.length ? '<button class="btn" id="apOk" type="button">確定寫入</button>' : ''}</div></div>`);
+    $('apNo').onclick = closeModal;
+    if ($('apOk')) $('apOk').onclick = async () => {
+      $('apOk').disabled = true; $('apOk').textContent = '寫入中…';
+      try {
+        const w = await api({ action: 'draftApply', id: st.id, mode: 'apply' });
+        st.applied = nowTPE(); saveSt(); closeModal(); renderMain(); toast(`✓ 已寫入 ${w.changes.length} 人的隊伍`, 3500);
+      } catch (e) { closeModal(); toast('寫入失敗：' + esc(e.message), 5000); }
+    };
+  } catch (e) { setSync('err', '讀取失敗'); toast(esc(e.message), 5000); }
+}
+async function revertFlow() {
+  if (!(await ask('還原寫入？', '把這一場寫進總表的隊伍改回原本的值（寫入後又被別人改過的格子不會動）。', '還原', 'bad'))) return;
+  try {
+    const r = await api({ action: 'draftApply', id: st.id, mode: 'revert' });
+    st.applied = ''; saveSt(); renderMain();
+    modal(`<div class="dlg"><h3>已還原 ${r.reverted.length} 人</h3>${r.reverted.length ? `<ol style="font-size:18px">${r.reverted.map(chg).join('')}</ol>` : ''}${r.skipped.length ? `<div class="warnbox">沒有還原：${r.skipped.map(m => esc(m.pid) + ' ' + esc(m.name) + '（' + esc(m.why) + '）').join('、')}</div>` : ''}<div class="acts"><button class="btn" id="rvOk" type="button">好</button></div></div>`);
+    $('rvOk').onclick = closeModal;
+  } catch (e) { toast('還原失敗：' + esc(e.message), 5000); }
+}
+async function reopen() {
+  if (!(await ask('重新修改？', '改完要再按一次「確認名單」。', '重新修改'))) return;
+  st.confirmed = '';
+  op('設定', { note: '確認後重新修改', data: JSON.stringify(setupData()) });
+  renderMain();
+}
+function restartFlow() {
+  modal(`<div class="dlg"><h3>⚠️ 重新開始</h3><p>這一場（已選 ${pickCount()} 人）會先備份在這台，之後還能在開場畫面「找回上一場」。<br>確定要重新開始，請在下面打「<b>重新開始</b>」四個字：</p><input class="search" style="max-width:none;width:100%" id="rsQ" autocomplete="off"><div class="acts"><button class="btn ghost" id="rsNo" type="button">取消</button><button class="btn bad" id="rsOk" type="button" disabled>重新開始</button></div></div>`);
+  $('rsQ').oninput = e => { $('rsOk').disabled = e.target.value.trim() !== '重新開始'; };
+  $('rsNo').onclick = closeModal;
+  $('rsOk').onclick = () => {
+    if ($('rsQ').value.trim() !== '重新開始') return;
+    saveSt(); LS('bak', st.id); op('設定', { note: '重新開始（這一場留做備份）', data: JSON.stringify(setupData()) });
+    localStorage.removeItem(NS + 'cur');
+    const last = st; closeModal(); st = null; setup = setupFromSt(last); setupScreen();
+  };
+}
+function settingsBox() {
+  const o = ordOf(st);
+  modal(`<div class="dlg"><h3>設定（選人開始後鎖住）</h3>
+    <p>${st.teams.length} 隊・順序：${esc(o.map(i => st.teams[i].capName).join(' → '))}${st.snake ? '・蛇形' : ''}</p>
+    <p>男女輪流：${st.alt === false ? '關' : '開（第一個選：' + (GN[st.firstG] || '不限') + '）'}・每隊上限：${st.cap || '不設'}</p>
+    <div class="acts"><button class="btn ghost" id="sNew" type="button">重新開始…</button><button class="btn ghost" id="sEdit" type="button">修改設定…</button><button class="btn" id="sOk" type="button">關閉</button></div></div>`);
+  $('sOk').onclick = closeModal;
+  $('sNew').onclick = restartFlow;
+  $('sEdit').onclick = async () => { if (await ask('⚠️ 確定要修改設定？', `選人已經開始（已選 ${pickCount()} 人）。改了會影響接下來輪到誰，修改會記在紀錄裡。`, '確定要改', 'bad')) editSettings(); };
+}
+function editSettings() {
+  let o = ordOf(st).slice(), sn = st.snake, alt = st.alt !== false, fg = st.firstG || '';
+  const draw = () => {
+    modal(`<div class="dlg"><h3>修改設定</h3><p>選人順序：</p><div class="ordl">${o.map((i, pos) => `<div class="orow" style="--c:${tcol(i)}"><b>${pos + 1}</b><span>${esc(st.teams[i].name)}</span><button type="button" data-eu="${pos}" ${pos ? '' : 'disabled'}>▲</button><button type="button" data-ed="${pos}" ${pos < o.length - 1 ? '' : 'disabled'}>▼</button></div>`).join('')}</div>
+      <p style="margin-top:12px"><label class="sw"><input type="checkbox" id="eSnake" ${sn ? 'checked' : ''}> 蛇形順序</label></p>
+      <p><label class="sw"><input type="checkbox" id="eAlt" ${alt ? 'checked' : ''}> 男女輪流</label></p>
+      <p>每隊第一個選：</p><div class="radios">${[['', '不限'], ['男', '男生'], ['女', '女生']].map(x => `<button type="button" data-efg="${x[0]}" class="${fg === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+      <p><label>每隊上限（可不填）：<input type="number" id="eCap" min="2" max="60" style="width:90px;font-size:20px" value="${st.cap || ''}"> 人</label></p>
+      <div class="acts"><button class="btn ghost" id="eNo" type="button">取消</button><button class="btn bad" id="eOk" type="button">儲存修改</button></div></div>`);
+    document.querySelectorAll('[data-eu]').forEach(b => { b.onclick = () => { const p = +b.dataset.eu; [o[p - 1], o[p]] = [o[p], o[p - 1]]; keep(); draw(); }; });
+    document.querySelectorAll('[data-ed]').forEach(b => { b.onclick = () => { const p = +b.dataset.ed; [o[p + 1], o[p]] = [o[p], o[p + 1]]; keep(); draw(); }; });
+    document.querySelectorAll('[data-efg]').forEach(b => { b.onclick = () => { keep(); fg = b.dataset.efg; draw(); }; });
+    $('eNo').onclick = closeModal;
+    $('eOk').onclick = () => {
+      keep();
+      st.order = o; st.first = o[0]; st.snake = sn; st.alt = alt; st.firstG = fg; st.cap = +$('eCap').value || 0;
+      op('設定', { note: '修改設定（選人中）', data: JSON.stringify(setupData()) });
+      closeModal(); renderMain(); toast('設定已修改（有記錄）');
+    };
+  };
+  const keep = () => { if ($('eSnake')) { sn = $('eSnake').checked; alt = $('eAlt').checked; } };
+  draw();
+}
+$('undo').onclick = undo;
+$('finish').onclick = () => finalView(!!st.confirmed);
+$('setBtn').onclick = settingsBox;
+boot();
+</script>
+</body>
+</html>
