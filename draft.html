@@ -148,6 +148,56 @@ body.picking .team::after{content:"點這裡加入";position:absolute;left:50%;b
 @media (max-width:1000px) and (orientation:portrait){.teams,.final{grid-template-columns:repeat(2,minmax(0,1fr))}.team{min-height:200px}}
 @media (max-width:1000px){.turn .ord{flex-basis:100%;margin-left:0;text-align:left}}
 @media (max-width:640px){.turn{font-size:18px}.turn b{font-size:22px}.turn .ord{display:none}.foot .mid{display:none}.foot{justify-content:space-between}.teams,.final{grid-template-columns:repeat(2,minmax(0,1fr))}.team .hd .nm{font-size:22px}.tile{font-size:22px;min-height:64px}.pool{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.btn{padding:12px 14px;font-size:18px}.toast{font-size:22px}}
+/* 2026-12-17 UX 升級：開場一張卡＋拖曳選人 */
+.hero{background:linear-gradient(135deg,#153E30,#1f5a3f);color:#fff;border-radius:22px;padding:22px 24px 20px;margin-bottom:14px;box-shadow:0 8px 24px rgba(21,62,48,.25)}
+.hero .ey{color:var(--lime);font-weight:800;font-size:16px;letter-spacing:.06em}
+.hero h2{margin:4px 0 2px;font-size:34px;line-height:1.15}
+.hero .meta{color:#cfe0d6;font-size:18px}
+.hero .step{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font-size:20px;font-weight:700}
+.hero .step i{font-style:normal;background:var(--lime);color:var(--g);border-radius:50%;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.hcaps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+.hcap{position:relative;border:0;border-radius:18px;background:#fff;color:var(--ink);padding:0 0 14px;text-align:left;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.08);transition:transform .15s,box-shadow .2s}
+.hcap:active{transform:scale(.98)}
+.hcap .cb{height:12px;background:var(--c)}
+.hcap .cn{display:block;font-size:30px;font-weight:900;padding:12px 16px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcap .cs{display:block;font-size:16px;color:var(--mut);padding:2px 16px 0}
+.hcap .od{position:absolute;right:12px;top:22px;border-radius:999px;padding:4px 12px;font-size:16px;font-weight:800;background:#eef2ec;color:var(--mut)}
+.hcap.first{box-shadow:0 0 0 5px var(--lime),0 10px 24px rgba(0,0,0,.25);transform:translateY(-2px)}
+.hcap.first .od{background:var(--lime);color:var(--g)}
+.hero .ordtx{color:#cfe0d6;font-size:17px;margin:10px 2px 0}
+.hero #startBtn{width:100%;margin-top:18px;font-size:26px;padding:20px;border-radius:18px;background:var(--lime);color:var(--g);box-shadow:0 6px 0 #a9c42c}
+.hero #startBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #a9c42c}
+.hero #setErr{color:#ffd0c4;font-weight:700}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.how div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;font-size:16px;color:#e4efe8}
+.how b{display:block;color:var(--lime);font-size:17px;margin-bottom:2px}
+details.adv{background:#fff;border-radius:18px;margin-bottom:14px}
+details.adv>summary{cursor:pointer;padding:16px 20px;font-size:19px;font-weight:700;color:var(--g);list-style:none}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:" ▾";color:var(--mut)}
+details.adv[open]>summary::after{content:" ▴"}
+details.adv>.in{padding:0 12px 4px}
+details.adv .card{border:2px solid var(--line)}
+/* 拖曳 */
+.tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;border-left:6px solid #9cc7e6}
+.tile.f{border-left-color:#eab0c8}
+.tile.lift{opacity:.3;transform:scale(.95)}
+.dghost{position:fixed;z-index:95;pointer-events:none;left:0;top:0;margin:0;background:var(--lime)!important;border:3px solid var(--g)!important;box-shadow:0 16px 36px rgba(0,0,0,.35);transform-origin:center;font-size:28px;font-weight:900;border-radius:16px;padding:12px 18px;color:var(--g);white-space:nowrap}
+body.dragging,body.dragging *{cursor:grabbing!important}
+body.dragging .team{outline:3px dashed color-mix(in srgb,var(--c) 70%,#fff);outline-offset:-3px}
+.team.over{transform:scale(1.03);border-color:var(--c);box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 55%,transparent),0 14px 30px rgba(0,0,0,.2)}
+.team.over::before{content:"放開＝加入這隊";position:absolute;inset:auto 10px 10px 10px;text-align:center;background:var(--g);color:var(--lime);font-weight:900;font-size:20px;border-radius:12px;padding:8px;z-index:3}
+.turn{border-left:14px solid var(--c)}
+.tip2{display:flex;align-items:center;gap:10px;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:8px 14px;margin:-4px 0 12px;font-size:17px;color:var(--mut)}
+.tip2 b{color:var(--g)}
+.dzbar{position:fixed;left:12px;right:12px;top:calc(58px + env(safe-area-inset-top));z-index:90;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;animation:dzin .18s ease-out}
+@keyframes dzin{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+.dz{background:#fff;border-radius:18px;border:4px dashed var(--c);min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.22);transition:transform .12s,background .12s}
+.dz b{font-size:28px;font-weight:900;color:var(--g)}.dz span{font-size:16px;color:var(--mut)}
+.dz.over{background:var(--c);border-style:solid;border-color:var(--g);transform:scale(1.06)}
+.dz.over span{color:var(--g)}
+@media (max-width:640px){.dz{min-height:84px}.dz b{font-size:20px}}
+@media (max-width:640px){.hero{padding:18px 16px}.hero h2{font-size:26px}.hcaps{grid-template-columns:1fr}.hcap .cn{font-size:24px}.how{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -354,7 +404,7 @@ function setupScreen() {
   document.body.classList.remove('picking');
   if (!setup) {
     const U = new URLSearchParams(location.search), list = k => (U.get(k) || '').split(',').map(s => s.trim()).filter(Boolean);
-    const pr = PRESETS[U.get('preset')] || null;
+    const pk = Object.keys(PRESETS), pr = PRESETS[U.get('preset')] || (!U.get('caps') && !U.get('pool') && pk.length === 1 ? PRESETS[pk[0]] : null);   // 只有一組預設就直接帶入
     const caps = (pr ? pr.caps : list('caps')).slice(0, MAXT), pool = pr ? pr.pool.slice() : list('pool');
     setup = newSetup(caps, pool.length ? pool : null, pr ? pr.label : '');
   }
@@ -370,7 +420,9 @@ function setupScreen() {
   if (bak) h += `<div class="card"><h2>找回上一場（重新開始前的備份）</h2><p class="hint">${esc(bak.teams.map(t => t.name).join('、'))}・已選 ${bak.teams.reduce((a, t) => a + t.m.length, 0)} 人</p><button class="btn ghost" id="resumeBak" type="button">找回上一場</button></div>`;
   if (local) h += `<div class="card"><h2>這台有一場還沒結束的</h2><p class="hint">${esc(local.teams.map(t => t.name).join('、'))}・已選 ${local.teams.reduce((a, t) => a + t.m.length, 0)} 人${local.confirmed ? '・已確認' : ''}</p><button class="btn" id="resumeLocal" type="button">回到這一場</button></div>`;
   const presetBtns = Object.keys(PRESETS).map(k => `<button type="button" class="btn ghost" data-preset="${esc(k)}">套用：${esc(PRESETS[k].label)}</button>`).join(' ');
-  if (presetBtns) h += `<div class="card"><h2>快速套用</h2><div class="radios">${presetBtns}</div><p class="hint">會帶入隊長和選人名單；套用後每一項都還能改。</p></div>`;
+  if (presetBtns && !Object.keys(PRESETS).some(k => PRESETS[k].label === setup.label)) h += `<div class="card"><h2>快速套用</h2><div class="radios">${presetBtns}</div><p class="hint">會帶入隊長和選人名單；套用後每一項都還能改。</p></div>`;
+  h += heroHtml();
+  h += `<details class="adv" id="adv"${setup.adv ? ' open' : ''}><summary>進階設定：隊數、隊長、隊名、顏色、男女輪流、人數上限</summary><div class="in">`;
   h += `<div class="card"><h2>幾隊？</h2><div class="radios" id="nSel">${[2, 3, 4].map(k => `<button type="button" data-n="${k}" class="${setup.n === k ? 'on' : ''}">${k} 隊</button>`).join('')}</div></div>
   <div class="card"><h2>隊長</h2><p class="hint">選隊長；隊名會自動用「隊長名＋隊」，要改可以直接打。</p><div class="caps">${Array.from({ length: setup.n }, (_, i) => `
     <div class="capset" style="--c:${COLORS[setup.colors[i]]}"><label>第 ${i + 1} 隊隊長</label><select data-cap="${i}"><option value="">— 選隊長 —</option>${opts}</select>
@@ -386,12 +438,14 @@ function setupScreen() {
   <div class="card"><h2>人數</h2><p id="sugg"></p><p><label>每隊上限（可不填）：<input type="number" id="capIn" min="2" max="60" inputmode="numeric" style="width:90px;font-size:20px" value="${esc(setup.cap)}"> 人</label></p><p class="hint">到建議人數或上限時會跳提醒，不會擋。</p></div>
   <div class="card"><h2>男女輪流</h2><p><label class="sw"><input type="checkbox" id="altOn" ${setup.alt !== false ? 'checked' : ''}> 每隊一男一女輪流選</label></p><p>每隊第一個選：</p><div class="radios" id="fgSel">${[['', '不限'], ['男', '男生'], ['女', '女生']].map(x => `<button type="button" data-fg="${x[0]}" class="${(setup.firstG || '') === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
   <p class="hint">之後每一隊照「上一個選的人」換性別；某個性別選完了就自動不分男女。</p></div>
-  <div class="card"><button class="btn lime" id="startBtn" type="button" style="width:100%;font-size:24px;padding:18px">開始選人</button><p class="hint" id="setErr"></p></div>`;
+  </div></details>`;
   if (cloudDrafts.length) h += `<div class="card"><h2>從雲端接續（換平板時用）</h2><p class="hint">同一場請只用一台平板操作。</p><div class="rlist">${cloudDrafts.map(d => {
     let nm = ''; try { nm = (JSON.parse(d.setup || '{}').teams || []).map(t => t.name).join('、'); } catch (e) {}
     return `<button type="button" data-cloud="${esc(d.id)}">${esc(nm || d.id)}<br><span class="hint">${esc(d.last)}・${d.n} 筆紀錄${d.confirmed ? '・已確認' : ''}・${esc(d.coach)}</span></button>`;
   }).join('')}</div></div>`;
   $('app').innerHTML = h;
+  $('adv').ontoggle = () => { setup.adv = $('adv').open; };
+  document.querySelectorAll('[data-hf]').forEach(b => { b.onclick = () => { const i = +b.dataset.hf; setup.order = [i].concat(setup.order.filter(x => x !== i)); setupScreen(); }; });
   document.querySelectorAll('[data-col]').forEach(b => { b.onclick = () => { const [i, j] = b.dataset.col.split(':').map(Number); const k = setup.colors.slice(0, setup.n).indexOf(j); if (k >= 0 && k !== i) setup.colors[k] = setup.colors[i]; setup.colors[i] = j; setupScreen(); }; });
   $('capIn').oninput = e => { setup.cap = e.target.value.trim(); };
   $('altOn').onchange = e => { setup.alt = e.target.checked; };
@@ -408,6 +462,19 @@ function setupScreen() {
   if ($('resumeLocal')) $('resumeLocal').onclick = () => { st = local; renderMain(); flush(); };
   document.querySelectorAll('[data-cloud]').forEach(b => { b.onclick = () => resumeCloud(b.dataset.cloud); });
   drawFirst();
+}
+function heroHtml() {
+  const n = setup.n, ord = setup.order.filter(i => i < n), caps = setup.caps.slice(0, n), ready = caps.every(c => c && rmap[c]);
+  const pool = setupPool(), pl = pool ? pool.map(id => rmap[id]).filter(Boolean) : roster.filter(p => /大隊/.test(p.group) && p.status !== '暫停' && !caps.includes(p.id));
+  const b = pl.filter(p => p.gender === '男').length, g = pl.filter(p => p.gender === '女').length, tot = pl.length + n, sz = sizesFor(tot, n);
+  let h = `<div class="hero"><div class="ey">${esc(setup.label || '分隊選人')}</div><h2>${n} 隊・${tot} 人</h2><div class="meta">隊長 ${n} 位＋要選的 ${pl.length} 人（男 ${b}・女 ${g}）・每隊約 ${Math.floor(tot / n)}～${Math.ceil(tot / n)} 人</div>`;
+  if (!ready) return h + `<p class="step"><i>!</i>${roster.length ? '先在下面「進階設定」選好每一隊的隊長' : '名單載入中…'}</p><button class="btn lime" id="startBtn" type="button">開始選人 ▶</button><p class="hint" id="setErr"></p></div>`;
+  h += `<p class="step"><i>1</i>猜拳贏的隊長：點他的卡，排第一個選</p><div class="hcaps" style="--n:${n}">` + Array.from({ length: n }, (_, i) => {
+    const pos = ord.indexOf(i);
+    return `<button type="button" class="hcap${pos === 0 ? ' first' : ''}" data-hf="${i}" style="--c:${COLORS[setup.colors[i]]}"><span class="cb"></span><span class="od">第 ${pos + 1} 選</span><span class="cn">${esc(capName(i))}</span><span class="cs">${esc(teamName(i))}・約 ${sz[pos]} 人</span></button>`;
+  }).join('') + `</div><p class="ordtx">選人順序：${ord.map(i => esc(capName(i))).join(' → ')}${setup.snake ? '，第二輪倒過來（蛇形）' : ''}${setup.alt !== false ? '・男女輪流' : ''}</p>`;
+  h += `<p class="step"><i>2</i>按下開始，輪到的隊長喊名字</p><div class="how"><div><b>隊長喊名字</b>畫面最上面會寫「輪到誰」、這次要選男生還是女生</div><div><b>球員按住自己的名字</b>拖到隊長的框放開（也可以點名字、再點框）</div><div><b>選錯了</b>按左下「↶ 復原上一步」；全部選完按「完成分組・確認名單」</div></div>`;
+  return h + `<button class="btn lime" id="startBtn" type="button">開始選人 ▶</button><p class="hint" id="setErr"></p></div>`;
 }
 function newSetup(caps, pool, label) {
   const n = caps.length >= 2 && caps.length <= MAXT ? caps.length : 3;
@@ -524,6 +591,7 @@ function renderMain() {
     const lb = leftOf('男'), lg = leftOf('女'), lt = poolLeft();
     h += `<div class="turn" style="--c:${tcol(ex)}"><span class="no">第 ${k + 1} 順位</span><span>輪到 <b>${esc(t.capName)}</b> 選人</span>${need}<span class="left" id="leftTag">還剩 <b>${lt}</b> 人（男 ${lb}・女 ${lg}）</span><span class="ord">${esc(orderText())}</span></div>`;
   }
+  if (!st.confirmed) h += `<div class="tip2">✋ <span><b>按住名字</b>拖到隊長的框放開，就加入那一隊（也可以點名字、再點框）・點隊裡的名字可以移出</span></div>`;
   h += `<div class="teams" style="--n:${n}">${st.teams.map((t, i) => {
     const nd = st.confirmed ? {} : needOf(i);
     const sub = (t.key ? '隊伍：' + esc(t.key) + '・' : '') + genderCount([t.cap].concat(t.m.map(x => x.pid))) + (st.confirmed ? '' : '・<span class="nx">下一個：' + (nd.g ? GN[nd.g] : '不限') + '</span>');
@@ -563,12 +631,12 @@ function drawPool() {
     h += '<div class="gwrap">' + blk('b', '男', '男生', b) + blk('g', '女', '女生', g) + (o.length ? blk('o', '?', '未填性別', o) : '') + '</div>';
   }
   $('poolBox').innerHTML = h;
-  document.querySelectorAll('.tile').forEach(b => { b.onclick = () => tileTap(b.dataset.pid); });
+  document.querySelectorAll('.tile').forEach(b => { b.onclick = () => { if (dragEat && dragEat === b.dataset.pid) { dragEat = ''; return; } tileTap(b.dataset.pid); }; b.onpointerdown = e => dragDown(e, b); });
 }
 function drawMid() {
   document.body.classList.toggle('picking', !!sel);
   const p = sel && rmap[sel];
-  $('mid').innerHTML = st.confirmed ? '名單已確認' : p ? `<b>${esc(p.name)}</b> → 點隊長的框` : '先點自己的名字，再點隊長的框';
+  $('mid').innerHTML = st.confirmed ? '名單已確認' : p ? `<b>${esc(p.name)}</b> → 點隊長的框` : '按住名字拖到隊長的框';
 }
 function tileTap(pid) {
   if (st.confirmed) return toast('名單已確認；要改請按「重新修改」');
@@ -576,7 +644,7 @@ function tileTap(pid) {
   document.querySelectorAll('.tile').forEach(b => b.classList.toggle('sel', b.dataset.pid === sel));
   drawMid();
 }
-async function teamTap(ti, el) {
+async function teamTap(ti, el, viaDrag) {
   if (busy) return;
   if (st.confirmed) return toast('名單已確認；要改請按「重新修改」');
   if (!sel) return toast('先點選手的名字');
@@ -602,7 +670,7 @@ async function teamTap(ti, el) {
   const tileEl = document.querySelector(`.tile[data-pid="${CSS.escape(sel)}"]`);
   busy = true;
   const pid0 = p.id;
-  fly(tileEl, el, () => {
+  fly(viaDrag ? null : tileEl, el, () => {
     const t = st.teams[ti];
     if (teamOf(pid0) >= 0) { busy = false; sel = ''; return renderMain(); }   // 連點兩下：第二下不算
     t.m.push({ pid: p.id, name: p.name });
@@ -616,6 +684,62 @@ async function teamTap(ti, el) {
     busy = false;
   });
 }
+// ── 拖曳：滑鼠直接拖；手指「按住一下（0.18 秒）」再拖，才不會跟捲動打架 ──
+let drag = null, dragEat = '';   // 剛拖完的那個名字：吃掉拖完緊接著的那一下 click
+function dragDown(e, el) {
+  if (st.confirmed || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  dragEnd();
+  drag = { pid: el.dataset.pid, el: el, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, touch: e.pointerType !== 'mouse', over: null, gh: null };
+  if (drag.touch) drag.t = setTimeout(() => { if (drag && !drag.on) dragStart(drag.x, drag.y); }, 180);
+}
+function dragStart(x, y) {
+  drag.on = true; clearTimeout(drag.t);
+  const p = rmap[drag.pid]; if (!p) return dragEnd();
+  const g = document.createElement('div'); g.className = 'dghost'; g.textContent = p.name; document.body.appendChild(g); drag.gh = g;
+  drag.el.classList.add('lift'); document.body.classList.add('dragging');
+  const bar = document.createElement('div'); bar.className = 'dzbar'; bar.style.setProperty('--n', st.teams.length);   // 拖起來時，上方出現各隊的大目標，不用捲回去找隊長框
+  bar.innerHTML = st.teams.map((t, i) => `<div class="dz" data-dz="${i}" style="--c:${tcol(i)}"><b>${esc(t.capName)}</b><span>${esc(t.name)}・${sizeOf(i)} 人・放這裡加入</span></div>`).join('');
+  document.body.appendChild(bar); drag.bar = bar;
+  try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+  dragMove(x, y);
+}
+function dragMove(x, y) {
+  drag.x = x; drag.y = y;
+  const g = drag.gh; if (g) g.style.transform = `translate(${x - g.offsetWidth / 2}px,${y - g.offsetHeight - 18}px) rotate(-3deg)`;
+  const hit = document.elementFromPoint(x, y), tm = hit && hit.closest('.dz, .team');
+  if (tm !== drag.over) { if (drag.over) drag.over.classList.remove('over'); drag.over = tm; if (tm) tm.classList.add('over'); }
+  const edge = 90, sp = tm && tm.classList.contains('dz') ? 0 : y < edge ? -(edge - y) / 4 : y > innerHeight - edge ? (y - innerHeight + edge) / 4 : 0;   // 拖到畫面上下邊緣自動捲
+  if (sp && !drag.sc) { drag.sc = setInterval(() => { if (!drag || !drag.on) return; scrollBy(0, sp); }, 16); } else if (!sp && drag.sc) { clearInterval(drag.sc); drag.sc = 0; }
+  else if (sp && drag.sc) { clearInterval(drag.sc); drag.sc = setInterval(() => { if (drag && drag.on) scrollBy(0, sp); }, 16); }
+}
+function dragEnd() {
+  if (!drag) return;
+  clearTimeout(drag.t); if (drag.sc) clearInterval(drag.sc);
+  if (drag.gh) drag.gh.remove(); if (drag.bar) drag.bar.remove(); if (drag.over) drag.over.classList.remove('over');
+  if (drag.el) drag.el.classList.remove('lift');
+  document.body.classList.remove('dragging'); drag = null;
+}
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on) {
+    const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+    if (drag.touch) { if (d > 10) dragEnd(); return; }   // 手指還沒按住就移動＝在捲動
+    if (d < 6) return; dragStart(e.clientX, e.clientY); return;
+  }
+  e.preventDefault(); dragMove(e.clientX, e.clientY);
+}, { passive: false });
+document.addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (drag) e.preventDefault(); });
+window.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on) { clearTimeout(drag.t); drag = null; return; }   // 沒拖＝一般點一下
+  const pid = drag.pid, tm = drag.over;
+  dragEat = pid; setTimeout(() => { if (dragEat === pid) dragEat = ''; }, 0);   // 同一次放開緊接的 click 才吃掉
+  dragEnd();
+  if (tm) { const ti = tm.dataset.dz != null ? +tm.dataset.dz : +tm.dataset.ti; sel = pid; teamTap(ti, document.querySelector(`.team[data-ti="${ti}"]`), true).then(() => { if (sel === pid) { sel = ''; drawMid(); } }); }   // 跳提醒按取消：不留隱形的選取
+  else { toast('放到隊長的框裡才算', 1200); }
+});
+window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) dragEnd(); });
 function fly(from, to, done) {
   if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
   const a = from.getBoundingClientRect(), box = to.querySelector('.ms') || to, b = box.getBoundingClientRect();
