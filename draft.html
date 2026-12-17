@@ -467,7 +467,7 @@ function heroHtml() {
   const n = setup.n, ord = setup.order.filter(i => i < n), caps = setup.caps.slice(0, n), ready = caps.every(c => c && rmap[c]);
   const pool = setupPool(), pl = pool ? pool.map(id => rmap[id]).filter(Boolean) : roster.filter(p => /大隊/.test(p.group) && p.status !== '暫停' && !caps.includes(p.id));
   const b = pl.filter(p => p.gender === '男').length, g = pl.filter(p => p.gender === '女').length, tot = pl.length + n, sz = sizesFor(tot, n);
-  let h = `<div class="hero"><div class="ey">${esc(setup.label || '分隊選人')}</div><h2>${n} 隊・${tot} 人</h2><div class="meta">隊長 ${n} 位＋要選的 ${pl.length} 人（男 ${b}・女 ${g}）・每隊約 ${Math.floor(tot / n)}～${Math.ceil(tot / n)} 人</div>`;
+  let h = `<div class="hero"><div class="ey">${esc(setup.label || '分隊選人')}</div><h2>${n} 隊・${tot} 人</h2><div class="meta">隊長 ${n} 位＋要選的 ${pl.length} 人（男 ${b}・女 ${g}）・每隊約 ${tot % n ? Math.floor(tot / n) + '～' + Math.ceil(tot / n) : tot / n} 人</div>`;
   if (!ready) return h + `<p class="step"><i>!</i>${roster.length ? '先在下面「進階設定」選好每一隊的隊長' : '名單載入中…'}</p><button class="btn lime" id="startBtn" type="button">開始選人 ▶</button><p class="hint" id="setErr"></p></div>`;
   h += `<p class="step"><i>1</i>猜拳贏的隊長：點他的卡，排第一個選</p><div class="hcaps" style="--n:${n}">` + Array.from({ length: n }, (_, i) => {
     const pos = ord.indexOf(i);
