@@ -141,6 +141,14 @@ body.inapp .pad{bottom:0}body.inapp .mask{padding-bottom:16px}body.inapp{padding
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
+.fieldHead{background:#123e32;color:#fff;padding:22px}.fieldHead p{margin:0;color:#d9f674;font-size:13px}
+.fieldHead h2{font-size:25px;margin:6px 0;color:#fff}.fieldHead .hint{color:#d2e7de}
+.squads{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin:10px 0}
+.squads>div{background:#eef5ef;color:#144d38;border-radius:12px;padding:13px;overflow-wrap:anywhere}
+.modes label{display:flex;align-items:center;gap:6px;padding:12px;background:#f1f5f1;border-radius:12px;margin:8px 0}
+summary{cursor:pointer;font-weight:750;padding:10px 0;color:#165039}
+.now .btn[data-open]{background:#d6f457;color:#113c30;font-weight:800;min-height:46px}
+@media(max-width:620px){.mlist .m{flex-wrap:wrap}.mlist .m .grow{flex-basis:100%}.mlist .btn{flex:1;min-height:44px}.modes label{padding:9px;font-size:14px}.squads>div{padding:10px 6px;text-align:center;font-size:14px}}
 </style>
 </head>
 <body>
@@ -274,30 +282,77 @@ async function boot() {
 }
 function statusPill(s) { return `<span class="pill ${s === '進行中' ? 'run' : s === '已鎖定' ? 'lock' : 'prep'}">${esc(s)}</span>`; }
 function renderList(errMsg) {
+  // 登入同一帳號時，背景取得新清單，不把正填到一半的籌備表單收掉。
+  const form=$('createPanel'), draft=$('dSel')
+  const before=form && draft && form.dataset.owner===ME?{open:form.open,did:draft.value,ver:form.dataset.ver,mode:form.querySelector('[name=md]:checked')?.value,name:$('mName').value}:null;
   $('ttl').textContent = '冬訓競賽';
   if (!LIST) { $('main').innerHTML = `<div class="card">${errMsg ? '連不上後台：' + esc(errMsg) : '讀取中…'}</div>`; return; }
   const ms = LIST.matches || [];
-  const mine = ms.filter(m => m.staff);
+  const mine=ms.filter(m=>m.staff).sort((a,b)=>['進行中','籌備中','已鎖定'].indexOf(a.status)-['進行中','籌備中','已鎖定'].indexOf(b.status));
+  const drafts=LIST.drafts||[],active=mine.filter(m=>m.status==='進行中'),pending=mine.filter(m=>m.status==='籌備中'),done=mine.filter(m=>m.status==='已鎖定');
+  const available=drafts.length===1?drafts[0]:null;
   const row = m => `<div class="m"><span class="grow"><b>${esc(m.name)}</b> ${statusPill(m.status)}<br><small class="hint">${m.teams.map(t => `<span class="dot" style="--c:${t.color}"></span> ${esc(t.name)}`).join('　')}</small></span>
     ${m.staff ? `<button class="btn sm" data-open="${m.id}" data-st="${m.status}">${m.status === '籌備中' ? '設定' : m.status === '已鎖定' ? '看結果' : '繼續記分'}</button>` : ''}
     <button class="btn sm ghost" data-board="${m.id}">投影</button></div>`;
   $('main').innerHTML = `
-  <div class="card"><h2>我的比賽</h2><div class="mlist">${mine.length ? mine.map(row).join('') : '<p class="hint">目前沒有你負責或記分的比賽。</p>'}</div></div>
-  <div class="card"><h2>用分組名單開賽</h2><p class="hint">只列「已確認」的分組。草稿不能正式計分；開賽後改分組，不會影響這場的成績。</p>
-    ${(LIST.drafts || []).length ? `<select class="search" id="dSel">${LIST.drafts.map(d => `<option value="${esc(d.id)}">${esc(d.at.slice(5, 16))} 確認｜${d.teams.map(t => esc(t.name) + ' ' + t.n + ' 人').join('、')}</option>`).join('')}</select>
-    <div class="row" style="margin-top:8px"><label><input type="radio" name="md" value="4w" checked> 四週積分（同級排名換分）</label><label><input type="radio" name="md" value="hyrox"> HYROX 總用時</label></div>
-    <input class="search" id="mName" placeholder="比賽名稱（例：冬訓第三週 四項體能）" style="margin-top:8px">
-    <div class="row" style="margin-top:10px"><button class="btn lime" id="mNew">用這份名單開賽</button></div>` : '<p class="warnbox">還沒有已確認的分組。請先到「球員 → 冬訓分組」完成分組並按「確認名單」。</p>'}
+  <div class="card fieldHead"><p>冬訓競賽　／　教練工作台</p><h2>${active.length?'接續記分':pending.length?'繼續籌備':'從確認名單開始'}</h2>
+  <div class="hint">進行中 ${active.length} 場　·　籌備中 ${pending.length} 場　·　已鎖定 ${done.length} 場</div></div>
+  ${errMsg?'<div class="warnbox">名單未更新，請連線後再建立比賽。</div>':''}
+  ${active.length?'<div class="card mlist now">'+active.map(row).join('')+'</div>':''}
+  ${pending.length?'<div class="card mlist"><h3>籌備中</h3>'+pending.map(row).join('')+'</div>':''}
+  ${!active.length&&!pending.length?'<div class="card hint">目前沒有指派給你的進行中賽事。已有比賽時，請主責教練把你加入記分名單。</div>':''}
+  <div class="card"><div class="row"><h2>已確認分組</h2><span class="grow"></span><span class="pill">沿用名單</span></div>
+    ${drafts.length?`
+    ${!available?`<select class="search" id="dSel"><option value="">請選擇已確認的分組</option>${drafts.map(d=>`<option value="${esc(d.id)}">${esc(d.at)}　${d.teams.map(t=>esc(t.name)).join('、')}</option>`).join('')}</select>`:`<input type="hidden" id="dSel" value="${esc(available.id)}">`}
+    <div id="rosterInfo"></div>
+    <details id="createPanel" ${active.length||pending.length?'':'open'}><summary>用這份名單籌備另一場比賽</summary>
+    <div class="row modes"><label><input type="radio" name="md" value="4w"> 四週積分</label><label><input type="radio" name="md" value="hyrox"> HYROX 總用時</label></div>
+    <input class="search" id="mName" maxlength="60" placeholder="比賽名稱（留空採用預設）">
+    <p class="hint">下一步核對應賽名單、站別與記分教練。尚未正式開賽。</p>
+    <button class="btn lime" id="mNew" ${errMsg?'disabled':''}>建立籌備場次</button></details>`:'<p class="hint">目前沒有可用的確認名單，請先核對分組狀態。</p>'}
   </div>
+  ${done.length?'<details class="card mlist"><summary>過去的成績　'+done.length+' 場</summary>'+done.map(row).join('')+'</details>':''}
   ${ms.filter(m => !m.staff).length ? `<div class="card"><h3>其他比賽（只能看投影）</h3><div class="mlist">${ms.filter(m => !m.staff).map(row).join('')}</div></div>` : ''}`;
   $('main').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { V.d = LSU('m|' + b.dataset.open); go(b.dataset.st === '籌備中' ? 'setup' : b.dataset.st === '已鎖定' ? 'lead' : 'score', b.dataset.open); if(V.d && V.d.match.id===V.id && V.view==='score') loadMatch(true); });
   $('main').querySelectorAll('[data-board]').forEach(b => b.onclick = () => window.open(location.pathname + '?' + new URLSearchParams({ board: b.dataset.board, api: API }).toString(), '_blank'));
-  if ($('mNew')) $('mNew').onclick = async () => {
-    const b = $('mNew'); b.disabled = true; b.textContent = '開賽中…';
+  if (!$('mNew')) return;
+  const chosen=()=>drafts.find(d=>String(d.id)===$('dSel').value)
+  function drawDraft(){
+    const d=chosen(),ts=d?.teams||[]
+    $('rosterInfo').innerHTML=!d?'':`<p class="hint">${esc(d.at)} 確認　·　${ts.length} 隊　·　${ts.reduce((n,t)=>n+Number(t.n),0)} 人</p><div class="squads">${ts.map(t=>`<div><b>${esc(t.name)}</b><br>${esc(t.n)} 人</div>`).join('')}</div>`
+    $('createPanel').dataset.owner=ME
+    $('createPanel').dataset.ver=d?JSON.stringify([d.at,d.ver]):''
+    $('createPanel').hidden=!d
+    $('createPanel').querySelector('summary').textContent=(active.length||pending.length)?'籌備另一場比賽':'選擇賽制'
+  }
+  $('dSel').onchange=drawDraft
+  if(before && drafts.some(d=>String(d.id)===before.did)) $('dSel').value=before.did
+  drawDraft()
+  if(before && chosen() && String(chosen().id)===before.did && before.ver===$('createPanel').dataset.ver){
+    $('createPanel').open=before.open
+    $('mName').value=before.name
+    if(before.mode==='4w'||before.mode==='hyrox') $('createPanel').querySelector('[value="'+before.mode+'"]').checked=true
+  }
+  $('mNew').onclick = async () => {
+    const b=$('mNew'),d=chosen(),mode=document.querySelector('[name=md]:checked')?.value
+    if(!d||!mode) return toast('請先選擇分組和賽制')
+    const name=$('mName').value.trim() || (mode==='4w'?'冬訓四週積分賽':'HYROX 總用時賽')
+    const same=ms.find(m=>m.mode===mode&&m.status!=='已鎖定'&&m.name===name&&m.draftAt===d.at)
+    if(same) return toast('已有同名場次，請先查看清單。新賽事請另取名稱。',4000)
+    b.disabled=true
+    const k='create|'+JSON.stringify([d.id,d.at,mode,name]),op=LSU(k)||newOp()
     try {
-      const r = await api({ action: 'wcCreate', draftId: $('dSel').value, mode: document.querySelector('[name=md]:checked').value, name: $('mName').value.trim() });
-      V.d = r.match ? r : null; if (V.d) LSU('m|' + r.id, V.d); go('setup', r.id); api({ action: 'wcList' }).then(x => { LIST = x; }).catch(() => {});
-    } catch (e) { toast(esc(e.message), 4000); b.disabled = false; b.textContent = '用這份名單開賽'; }
+      if(!await ask('建立籌備場次？',esc(name)+'<br>'+esc(d.at)+' 確認　·　'+d.teams.length+' 隊<br>下一步再確認參賽者與教練。','建立籌備'))return
+      if(b!==$('mNew')||chosen()!==d){toast('清單已更新，請再確認一次');return}
+      LSU(k,op)
+      b.textContent='建立中…'
+      const r=await api({action:'wcCreate',draftId:d.id,draftAt:d.at,draftVer:d.ver,mode,name,createKey:op})
+      LSU(k,null)
+      V.d=r.match?r:null;if(V.d)LSU('m|'+r.id,V.d)
+      go('setup',r.id)
+      api({action:'wcList'}).then(x=>{LIST=x;LSU('list',LIST)}).catch(()=>{})
+    }catch(e){toast(esc(e.message),4000)}
+    finally{b.disabled=false;b.textContent='建立籌備場次'}
   };
 }
 

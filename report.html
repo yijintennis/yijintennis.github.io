@@ -199,6 +199,7 @@ body.mob .ln{width:auto;flex:1}body.mob .lb{display:none}
   .sheet{padding:0}
   .pg{box-shadow:none}
 }
+.rban{margin:0 auto 10px;max-width:900px;font-size:13px;color:#2d5a47;background:#eef6f0;border-radius:10px;padding:8px 12px}.rban b{color:#9b2c2c;font-weight:700}
 </style>
 </head>
 <body>
@@ -485,6 +486,7 @@ function parseDate(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2}
 // ───────── 狀態 ─────────
 const params = new URLSearchParams(location.search);
 const testId = params.get('id') || '';
+const roundId = params.get('round') || '', roundPid = params.get('pid') || '';   // 2026-12-19 跨日檢測：一輪一份報告（RoundAPI loadRound）
 let lang = (function () {
   const q = params.get('lang'); if (T[q]) return q;
   if (params.get('app') === '1') return 'zh-Hant';   // 從教練 App 打開一律先顯示繁體（2026-11-25）
@@ -535,23 +537,24 @@ function showLogin() {
 
 async function load() {
   applyChrome();
-  if (!testId) return showState('notFound');
+  if (!testId && !(roundId && roundPid)) return showState('notFound');
   if (!TK) return showLogin();
   document.getElementById('out').innerHTML = `<div class="state"><div class="spin"></div>${T[lang].loading}<small>${T[lang].loadingHint}</small></div>`;
   let d = null;
   for (let attempt = 0; attempt < 2 && !d; attempt++) {
     try {
-      const r = await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId, token: TK }));
+      const r = roundId ? await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'loadRound', token: TK, roundId, pid: roundPid }) })
+        : await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId, token: TK }));
       d = await r.json();
     } catch (e) { if (attempt) return showState('netErr', true); await new Promise(r => setTimeout(r, 800)); }
   }
   if (d.needLogin) return showLogin();
   if (d.error || !d.rec) return showState(d.error ? d.error : 'notFound');
   // 2026-12-03：抓同一位球員「上一次」的檢測，報告每項旁邊寫上次成績＋進步多少（抓不到就照舊）
-  const trP = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTraining', token: TK, testId }) })
+  const trP = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTraining', token: TK, testId: d.testId || testId }) })
     .then(r => r.json()).then(x => (x && x.window ? x : null)).catch(() => null);   // 2026-12-03 第 2 頁（後台還沒裝就沒有）
   try {
-    const cur = String(d.rec.testDate || '');
+    const cur = String((d.round && d.round.from) || d.rec.testDate || '');   // 跨日：上次＝這一輪開始之前，不拿同一輪前一天
     const prev = (d.history || []).filter(h => h.testDate && h.testDate < cur).sort((a, b) => a.testDate < b.testDate ? 1 : -1)[0];
     if (prev) {
       const pr2 = await (await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId: prev.testId, token: TK }))).json();
@@ -776,6 +779,15 @@ function build(d) {
   return { items, prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK, u, acad, notes };
 }
 
+// 2026-12-19 跨日檢測：報告上標明「這一份由哪幾天組成」
+function roundDates(r) { const ds = (r.dates || []).filter((x, i, a) => a.indexOf(x) === i).sort(); if (!ds.length) return ''; const f = x => x.slice(5).replace('-', '/'); return ds.length === 1 ? ds[0] : ds[0].slice(0, 4) + ' ' + ds.map(f).join('、'); }
+function roundBan(d) {
+  const r = d.round; if (!r) return '';
+  const zh = lang !== 'en';
+  const txt = zh ? `${esc(r.name)}｜${esc(roundDates(r))} 共 ${new Set(r.dates).size} 天的檢測整合成一份${r.draft ? '（預覽，尚未確認）' : '（第 ' + r.ver + ' 版）'}`
+                 : `${esc(r.name)} | combined from ${new Set(r.dates).size} test days (${esc(roundDates(r))})${r.draft ? ' — preview' : ' — v' + r.ver}`;
+  return `<div class="rban">${txt}${r.stale ? `<b>${zh ? '　原始紀錄後來有修改，請回「跨日檢測」重新確認' : ' — source records changed, please re-confirm'}</b>` : ''}</div>`;
+}
 function render() {
   applyChrome();
   const d = DATA, t = T[lang], N = NAMES[lang], b = build(d);
@@ -819,7 +831,7 @@ function render() {
   const coachName = String(rec.coach || '').trim();
   const nextTest = String(rec.nextTest || '').trim();
 
-  document.getElementById('out').innerHTML = `<div class="sheet">${p1Ctl(b)}<section class="pg">
+  document.getElementById('out').innerHTML = `<div class="sheet">${p1Ctl(b)}${roundBan(d)}<section class="pg">
 <header class="ban"><div class="court"></div><div class="ball"></div>
  <div class="brand"><b>${t.academy}</b><span>${t.dept}</span></div>
  <div class="tt"><h1>${t.title(b.season, b.year)}</h1><div class="sub">${t.sub}</div></div></header>
@@ -852,7 +864,7 @@ function render() {
   </div>`}
  </div>
 </div>
-<footer><div class="tl">${IC.cal}${t.schedule}</div><div class="ds">${t.thisTest} <b>${b.td ? t.dateFmt(b.td) : esc(rec.testDate)}</b><i></i>${t.nextTest} <b class="nx2">${nextTest ? esc(nextTest) : t.tbd}</b></div>
+<footer><div class="tl">${IC.cal}${t.schedule}</div><div class="ds">${t.thisTest} <b>${d.round ? esc(roundDates(d.round)) : (b.td ? t.dateFmt(b.td) : esc(rec.testDate))}</b><i></i>${t.nextTest} <b class="nx2">${nextTest ? esc(nextTest) : t.tbd}</b></div>
  <div class="src">${t.refs}</div></footer>
 </section>${trainingHTML(b)}</div>`;
   bindTrainingCtl();
