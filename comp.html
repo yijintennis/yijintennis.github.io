@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#153E30">
+<title>冬訓競賽｜奕晉</title>
+<!--
+  冬訓競賽記分（2026-12-19，施工單「冬訓競賽升級」第一批）
+  分組確認 → 用這份名單開賽 → 手機場邊記分（先存這台、背景同步）→ 主責查缺項／處理衝突 → 後台重算、鎖定 → 投影看榜。
+  後台：競賽記分.gs（wc 開頭的 action）。憑證跟 draft.html、station.html 一樣（App 開啟帶 #tk=…，網頁端用 localStorage yj_token）。
+  這台的待傳成績按「後台＋帳號」分開存：換帳號登入看不到、也送不出別人的草稿。
+-->
+<style>
+:root{--g:#153E30;--g2:#1f5a3f;--lime:#D5F34B;--bg:#EEF2EC;--ink:#10241b;--mut:#5b6e64;--line:#dbe3db;--bad:#c62828;--ok:#188052;--warn:#b26a00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:40;background:var(--g);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+.top h1{margin:0;font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top a,.top .bk{color:#fff;text-decoration:none;font-size:24px;line-height:1;padding:0 6px 0 0;background:none;border:0}
+.sync{font-size:14px;border-radius:999px;padding:5px 10px;background:rgba(255,255,255,.15);white-space:nowrap}
+.sync.ok{background:rgba(213,243,75,.22);color:var(--lime)}.sync.off{background:#f4a67a;color:#4a1a00}.sync.err{background:var(--bad);color:#fff;font-weight:700}
+.wrap{padding:12px 14px 140px;max-width:1100px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h2{margin:0 0 8px;font-size:19px}.card h3{margin:0 0 6px;font-size:17px}
+.hint{color:var(--mut);font-size:15px;margin:4px 0}
+.btn{border:0;border-radius:12px;background:var(--g);color:#fff;padding:12px 16px;font-weight:700;min-height:48px}
+.btn.lime{background:var(--lime);color:var(--g)}.btn.ghost{background:#fff;color:var(--g);border:2px solid var(--g)}.btn.bad{background:var(--bad)}.btn.sm{min-height:38px;padding:7px 12px;font-weight:600;font-size:15px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:#eef3ee;color:var(--g)}
+.pill.run{background:var(--lime);color:var(--g);font-weight:700}.pill.lock{background:var(--g);color:var(--lime)}.pill.prep{background:#fff3d6;color:#7a4b00}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c,#ccc);border:1px solid rgba(0,0,0,.15);vertical-align:-2px}
+.mlist .m{display:flex;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.mlist .m:last-child{border:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;white-space:nowrap;font-weight:600}
+.tabs button.on{background:var(--g);border-color:var(--g);color:#fff}
+.stsel{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stsel button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 8px;text-align:left;min-height:64px}
+.stsel button b{display:block;font-size:18px}.stsel button small{color:var(--mut)}
+.stsel button.on{border-color:var(--g);background:var(--g);color:#fff}.stsel button.on small{color:var(--lime)}
+.search{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.plist{margin-top:8px}
+.p{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-left:8px solid var(--c,#ccc);border-radius:12px;padding:10px 12px;margin:0 0 6px;min-height:56px;width:100%;text-align:left}
+.p .nm{flex:1;min-width:0}.p .nm b{font-size:18px}.p .nm small{display:block;color:var(--mut);font-size:13px}
+.p .vl{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.p .ss{font-size:13px;border-radius:8px;padding:2px 7px;white-space:nowrap}
+.ss.pend{background:#fff3d6;color:#7a4b00}.ss.sync{background:#e3f4ea;color:var(--ok)}.ss.conf{background:var(--bad);color:#fff;font-weight:700}.ss.err{background:#ffe1e1;color:var(--bad)}
+.p.sel{outline:4px solid var(--lime)}
+.pad{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--g);color:#fff;padding:12px 14px;padding-bottom:max(12px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+.pad .who{display:flex;align-items:center;gap:8px;font-size:18px}.pad .who b{font-size:22px}
+.pad input{width:100%;font-size:34px;font-weight:800;text-align:center;border:0;border-radius:12px;padding:8px;margin:8px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+.pad .err{color:#ffb4a8;min-height:20px;font-size:15px}
+.pad .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad .acts button{min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:700}
+.pad .acts .save{grid-column:1/-1;background:var(--lime);color:var(--g);font-size:20px;border:0;min-height:56px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+.tbl th{color:var(--mut);font-weight:600}
+.num{text-align:right!important;font-variant-numeric:tabular-nums}
+.gbtn{display:inline-flex;gap:4px}.gbtn button{min-width:40px;min-height:38px;border:2px solid var(--line);background:#fff;border-radius:10px;font-weight:700}
+.gbtn button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.bar{height:12px;background:#e6ece6;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c,var(--g))}
+.warnbox{background:#fff3d6;border:1px solid #f0c36a;border-radius:12px;padding:10px 12px;margin:8px 0}
+.okbox{background:#e3f4ea;border:1px solid #9fd4b4;border-radius:12px;padding:10px 12px;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:#10241b;color:#fff;border-radius:12px;padding:12px 16px;z-index:90;transition:transform .2s;max-width:92vw}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.dlg{background:#fff;border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:640px;max-height:88vh;overflow:auto}
+.dlg h3{margin:0 0 8px}.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.dlg input,.dlg select,.dlg textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:10px;margin:4px 0}
+/* 投影 */
+body.board{background:#0d2a20;color:#fff}
+.bd{padding:24px 28px;max-width:1600px;margin:0 auto}
+.bd h1{font-size:42px;margin:0}.bd .sub{color:var(--lime);font-size:22px;margin:4px 0 18px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.bt{background:#153E30;border-radius:22px;padding:20px;border-top:14px solid var(--c)}
+.bt .n{font-size:34px;font-weight:800}.bt .rk{font-size:64px;font-weight:900;color:var(--c);line-height:1}
+.bt .rk small{font-size:22px;color:#cfe;margin-left:6px}.bt .sc{font-size:26px;margin-top:6px}
+.bt .bar{height:18px;margin-top:14px;background:rgba(255,255,255,.15)}.bt .pg{font-size:18px;color:#cfe;margin-top:6px}
+.btot{margin-top:22px;background:#153E30;border-radius:22px;padding:18px 22px}
+.btot table{width:100%;border-collapse:collapse;font-size:24px}.btot td,.btot th{padding:8px;border-bottom:1px solid rgba(255,255,255,.12);text-align:center}
+.btot th{color:var(--lime);font-size:18px}
+.bfoot{margin-top:18px;color:#9db;font-size:18px}
+@media (min-width:900px){.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+/* 在 App 裡：底部有 App 的選單列（約 60px）會蓋住頁面最下面，固定在底部的東西往上讓位 */
+body.inapp{padding-bottom:70px}
+body.inapp .pad{bottom:60px}
+body.inapp .mask{padding-bottom:60px}
+body.inapp .toast{bottom:84px}
+.toast{opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}.toast.on{opacity:1}
+body{background:#F3F6F3;font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans CJK TC',sans-serif}
+.top{background:#103729}.top h1{font-size:17px}.top a{min-width:32px;min-height:36px;display:grid;place-items:center}
+.top .sync{font-size:13px}
+.scorecard {border-radius:16px;color:white;padding:14px 18px;background:linear-gradient(120deg,#10392D,#21674C);margin-bottom:13px}
+.scorecard .dist,.srinfo{font-size:14px;color:#DBF0E1}
+.scorecard b{font-size:22px}.scorecard strong{font-size:26px;color:#E0F76F;font-variant-numeric:tabular-nums}
+.scorecard small{font-size:15px;color:white}
+.scorecard .switch{margin-left:auto;color:white;font-size:14px;font-weight:650;background:#FFFFFF17;border:1px solid #FFFFFF4F;border-radius:10px;min-height:40px;padding:0 13px}
+.scorecard progress{width:100%;appearance:none;border:none;background:#FFFFFF29;height:7px;border-radius:4px;display:block;margin:10px 0;overflow:hidden}
+progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:#D5F34B}progress::-moz-progress-bar{background:#D5F34B}
+.scorecard+.tabs {display:flex;gap:4px;background:#E4ECE7;padding:3px;border-radius:12px}
+.scorecard+.tabs button{flex:1;background:none;color:#405A4B;font-weight:700}
+.scorecard+.tabs button.on{background:white;color:#123F2C;box-shadow:0 1px 4px #10241B15}
+.tabs button{min-height:44px;font-size:14px;padding:5px 11px;border:0;border-radius:10px}
+.lookup{position:relative;margin:10px 0}.lookup .search{padding-right:42px;min-height:48px;font-size:16px;border-width:1px}
+.lookup #clear{position:absolute;top:0;right:0;height:100%;width:44px;background:none;border:0;color:#315141}
+.lookup+.tabs{flex-wrap:wrap;overflow:visible;gap:5px}
+.lookup+.tabs button{font-size:13px;padding:4px 10px;border:1px solid #DFE6DF}
+.lookup+.tabs .dot{width:10px;height:10px;vertical-align:0}
+.scope:not(:empty){padding:4px 0 1px;font-size:13px;color:var(--mut)}
+.p{border-left-width:5px;min-height:64px;margin:0}
+.p .nm b{font-size:17px}.p .nm small{font-size:13px;margin-top:3px}
+.plist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:8px}
+.plist .p:not(:has(.ss))::after{content:'記分  ›';color:#1B5E40;font-weight:700;font-size:15px}
+.zero{padding:24px 10px;text-align:center;color:#486056;background:white;border-radius:14px}
+.zero .btn{margin:12px auto 0;display:block}
+button{touch-action:manipulation}.stsel{gap:12px}
+.stsel button{min-height:100px;border-width:1px;background:#F1F6F2}
+.stsel button:active{background:#DEF3B1}
+.pad{max-height:90dvh;overflow-y:auto}
+.pad .who{flex-wrap:wrap;font-size:15px}.pad .who b{font-size:18px}
+.pad .err:empty{display:none}
+.pad .acts button{min-height:46px;font-size:15px}
+.pad .acts button.save{font-size:17px}
+body.inapp .pad{bottom:0}body.inapp .mask{padding-bottom:16px}body.inapp{padding-bottom:0}
+@media(max-width:440px){
+ .wrap{padding:10px 12px 96px}
+ .hint{font-size:13px}
+ .btn.sm{font-size:14px;padding:6px 10px;min-height:42px}
+ .scorecard{padding:10px 15px}.scorecard strong{font-size:24px}
+ .lookup+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .lookup+.tabs button{padding:4px;white-space:normal}
+ .stsel{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<div class="top" id="top"><a href="#" id="back" aria-label="返回">‹</a><h1 id="ttl">冬訓競賽</h1><span class="sync" id="sync" role="status">…</span></div>
+<div class="wrap" id="main"></div>
+<div id="pad" class="pad" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+const T0 = performance.now();
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
+const API = (function () {
+  const q = new URLSearchParams(location.search).get('api');
+  if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
+  try { return sessionStorage.getItem('yj_api') || DEFAULT_API; } catch (e) { return DEFAULT_API; }
+})();
+let TK = (function () {
+  const h = new URLSearchParams(location.hash.slice(1)).get('tk');
+  if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
+  try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
+})();
+const QS = new URLSearchParams(location.search);
+const FROM_APP = QS.get('app') === '1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hsh = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const nowTPE = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
+const NS0 = 'yj_wc|' + hsh(API) + '|';
+const LS0 = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(NS0 + k) || 'null'); if (v === null) localStorage.removeItem(NS0 + k); else localStorage.setItem(NS0 + k, JSON.stringify(v)); return true; } catch (e) { return v === undefined ? null : false; } };
+// 帳號：憑證雜湊 → 帳號（離線重新整理也知道是誰）；待傳成績用「後台＋帳號」分開存
+let ME = LS0('who|' + hsh(TK || '-')) || '';
+const LSU = (k, v) => ME ? LS0('u|' + ME + '|' + k, v) : (v === undefined ? null : false);
+const DEV = (function () { let d = LS0('dev'); if (!d) { d = Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3); LS0('dev', d); } return d; })();
+let SEQ = LS0('seq') || 0;
+const newOp = () => { SEQ++; LS0('seq', SEQ); return 'c' + DEV + '-' + SEQ.toString(36); };
+
+const IN_APP = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (IN_APP) document.body.classList.add('inapp');   // 在 App 裡：清單頁用 App 的返回鍵，比賽內的頁面才顯示這裡的 ‹（回比賽清單）
+$('back').addEventListener('click', e => { e.preventDefault(); if (V.view === 'list' || V.view === 'board') { if (history.length > 1) history.back(); } else go('list'); });
+
+function toast(html, ms) { const t = $('toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms || 2200); }
+function setSync(cls, txt) { const s = $('sync'); s.className = 'sync ' + cls; s.textContent = txt; }
+function modal(html, sticky) {
+  $('modal').innerHTML = `<div class="mask" id="mask">${html}</div>`;
+  if (!sticky) $('mask').addEventListener('click', e => { if (e.target.id === 'mask') closeModal(); });
+}
+function closeModal() { $('modal').innerHTML = ''; }
+function ask(title, body, okText, bad) {
+  return new Promise(res => {
+    modal(`<div class="dlg"><h3>${title}</h3><div>${body}</div><div class="acts"><button class="btn ghost" id="qN">取消</button><button class="btn ${bad ? 'bad' : ''}" id="qY">${okText || '確定'}</button></div></div>`);
+    $('qN').onclick = () => { closeModal(); res(false); }; $('qY').onclick = () => { closeModal(); res(true); };
+  });
+}
+
+async function api(params, opt) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), (opt && opt.timeout) || 45000);
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: TK }, params)), signal: ctl.signal });
+    const d = await r.json();
+    if (d && d.needLogin) { const e = new Error(d.error || '請先登入'); e.needLogin = true; throw e; }
+    if (d && d.error) { const e = new Error(d.error); e.server = true; e.conflict = d.conflict; throw e; }
+    return d;
+  } catch (e) { if (e.name === 'AbortError') { const x = new Error('連線逾時'); x.net = true; throw x; } if (!e.server && !e.needLogin) e.net = true; throw e; }
+  finally { clearTimeout(to); }
+}
+function loginBox(msg) {
+  modal(`<form class="dlg" id="lf" autocomplete="on"><h3>教練登入</h3><p class="hint">${esc(msg || '請用教練帳號登入。這台已經存的成績不會不見。')}</p>
+    <input name="username" id="lu" placeholder="教練帳號" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <input name="password" id="lp" type="password" placeholder="密碼" autocomplete="current-password" required>
+    <p class="hint" id="le"></p><div class="acts"><button class="btn" id="lb">登入</button></div></form>`, true);
+  $('lf').onsubmit = async ev => {
+    ev.preventDefault(); const b = $('lb'); b.disabled = true; b.textContent = '登入中…';
+    try {
+      const r = await api({ action: 'login', user: $('lu').value.trim(), pass: $('lp').value });
+      if (!r.token) throw new Error(r.error || '登入失敗');
+      TK = r.token; try { localStorage.setItem('yj_token', r.token); localStorage.setItem('yj_user', r.name || ''); sessionStorage.removeItem('yj_tk'); } catch (x) {}
+      ME = ''; closeModal(); boot();
+    } catch (x) { $('le').textContent = x.message; b.disabled = false; b.textContent = '登入'; }
+  };
+}
+
+// ───────── 狀態 ─────────
+const V = { view: 'list', id: '', d: null, st: '', tab: 'todo', q: '', team: -1, sel: '', undo: [], leadTab: 'miss' };
+let LIST = null;
+function setMe(u) { if (u && u !== ME) { ME = u; } if (ME) LS0('who|' + hsh(TK || '-'), ME); }
+function go(view, id) {
+  if (id != null && id !== V.id) {
+    V.undo=[]; V.team=-1; V.q=''; V.st=''; V.tab='todo'; V.id=id;
+  }
+  V.view = view; closePad();
+  const u = new URL(location.href); u.searchParams.delete('m'); u.searchParams.delete('v'); u.searchParams.delete('board');
+  if (view !== 'list' && V.id) { u.searchParams.set(view === 'board' ? 'board' : 'm', V.id); if (view !== 'board') u.searchParams.set('v', view); }
+  history.replaceState(null, '', u.pathname + u.search);
+  render();
+}
+function render() {
+  document.body.classList.toggle('board', V.view === 'board');
+  $('top').hidden = V.view === 'board';
+  $('back').style.visibility = IN_APP && V.view === 'list' ? 'hidden' : '';
+  if (V.view === 'list') return LIST ? renderList() : bootList();
+  if (!V.d || V.d.match.id !== V.id) { $('main').innerHTML = '<div class="card">讀取中…</div>'; return loadMatch(); }
+  if (V.view === 'setup') return renderSetup();
+  if (V.view === 'score') return renderScore();
+  if (V.view === 'lead') return renderLead();
+}
+
+// ───────── 清單 ─────────
+async function bootList() {
+  try { const data=await api({action:'wcList'}); LIST=data; setMe(data.me); LSU('list',LIST); if(V.view==='list') renderList(); }
+  catch(e) { if(e.needLogin) return loginBox(); if(V.view==='list') renderList(e.message); }
+}
+async function boot() {
+  const v = QS.get('v'), m = QS.get('m'), b = QS.get('board');
+  if (b) { V.id = b; V.view = 'board'; return board(); }
+  if (m) {
+    V.id = m; V.view = v || 'score'; const cache = LSU('m|' + m); if (cache) { V.d = cache; render(); setSync('off','確認賽況中'); } loadMatch();
+
+    return;
+  }
+  if (!LIST) LIST = LSU('list');   // 先顯示這台、這個帳號上次的清單
+  renderList();
+  try {
+    LIST = await api({ action: 'wcList' }); setMe(LIST.me); LSU('list', LIST); setSync('ok', '已連線');
+    if (V.view==='list') renderList();
+    flushAll();
+  } catch (e) {
+    if (e.needLogin) return loginBox();
+    setSync('off', '離線：先存在這台'); if (V.view === 'list') renderList(e.message);
+  }
+}
+function statusPill(s) { return `<span class="pill ${s === '進行中' ? 'run' : s === '已鎖定' ? 'lock' : 'prep'}">${esc(s)}</span>`; }
+function renderList(errMsg) {
+  $('ttl').textContent = '冬訓競賽';
+  if (!LIST) { $('main').innerHTML = `<div class="card">${errMsg ? '連不上後台：' + esc(errMsg) : '讀取中…'}</div>`; return; }
+  const ms = LIST.matches || [];
+  const mine = ms.filter(m => m.staff);
+  const row = m => `<div class="m"><span class="grow"><b>${esc(m.name)}</b> ${statusPill(m.status)}<br><small class="hint">${m.teams.map(t => `<span class="dot" style="--c:${t.color}"></span> ${esc(t.name)}`).join('　')}</small></span>
+    ${m.staff ? `<button class="btn sm" data-open="${m.id}" data-st="${m.status}">${m.status === '籌備中' ? '設定' : m.status === '已鎖定' ? '看結果' : '繼續記分'}</button>` : ''}
+    <button class="btn sm ghost" data-board="${m.id}">投影</button></div>`;
+  $('main').innerHTML = `
+  <div class="card"><h2>我的比賽</h2><div class="mlist">${mine.length ? mine.map(row).join('') : '<p class="hint">目前沒有你負責或記分的比賽。</p>'}</div></div>
+  <div class="card"><h2>用分組名單開賽</h2><p class="hint">只列「已確認」的分組。草稿不能正式計分；開賽後改分組，不會影響這場的成績。</p>
+    ${(LIST.drafts || []).length ? `<select class="search" id="dSel">${LIST.drafts.map(d => `<option value="${esc(d.id)}">${esc(d.at.slice(5, 16))} 確認｜${d.teams.map(t => esc(t.name) + ' ' + t.n + ' 人').join('、')}</option>`).join('')}</select>
+    <div class="row" style="margin-top:8px"><label><input type="radio" name="md" value="4w" checked> 四週積分（同級排名換分）</label><label><input type="radio" name="md" value="hyrox"> HYROX 總用時</label></div>
+    <input class="search" id="mName" placeholder="比賽名稱（例：冬訓第三週 四項體能）" style="margin-top:8px">
+    <div class="row" style="margin-top:10px"><button class="btn lime" id="mNew">用這份名單開賽</button></div>` : '<p class="warnbox">還沒有已確認的分組。請先到「球員 → 冬訓分組」完成分組並按「確認名單」。</p>'}
+  </div>
+  ${ms.filter(m => !m.staff).length ? `<div class="card"><h3>其他比賽（只能看投影）</h3><div class="mlist">${ms.filter(m => !m.staff).map(row).join('')}</div></div>` : ''}`;
+  $('main').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { V.d = LSU('m|' + b.dataset.open); go(b.dataset.st === '籌備中' ? 'setup' : b.dataset.st === '已鎖定' ? 'lead' : 'score', b.dataset.open); if(V.d && V.d.match.id===V.id && V.view==='score') loadMatch(true); });
+  $('main').querySelectorAll('[data-board]').forEach(b => b.onclick = () => window.open(location.pathname + '?' + new URLSearchParams({ board: b.dataset.board, api: API }).toString(), '_blank'));
+  if ($('mNew')) $('mNew').onclick = async () => {
+    const b = $('mNew'); b.disabled = true; b.textContent = '開賽中…';
+    try {
+      const r = await api({ action: 'wcCreate', draftId: $('dSel').value, mode: document.querySelector('[name=md]:checked').value, name: $('mName').value.trim() });
+      V.d = r.match ? r : null; if (V.d) LSU('m|' + r.id, V.d); go('setup', r.id); api({ action: 'wcList' }).then(x => { LIST = x; }).catch(() => {});
+    } catch (e) { toast(esc(e.message), 4000); b.disabled = false; b.textContent = '用這份名單開賽'; }
+  };
+}
+
+// ───────── 讀一場 ─────────
+let readNo=0, changed=0;
+async function loadMatch(quiet) {
+  const id=V.id, n=++readNo, revision=changed, route=V.view, session=TK;
+  const stale=()=>id!==V.id || route!==V.view || n!==readNo || TK!==session || revision!==changed;
+  try {
+    const d = await api({action:'wcGet',id});
+    if(stale() || d.match?.id!==id) return;
+    setMe(d.me); V.d=d; LSU('m|'+id,d);
+    flush(id);
+    if (d.match.status==='已鎖定') closePad();
+    if (!$('pad').hidden || (quiet && (document.activeElement===$('q') || $('modal').children.length || (route==='lead' && /SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName))))) return;
+    render();
+  } catch(e) {
+    if(stale()) return;
+    if(e.server || e.needLogin) { closePad(); V.d=null; LSU('m|'+id,null); }
+    if (e.needLogin) return loginBox();
+    if (e.net) { setSync('off', '離線：先存在這台'); if (!V.d) $('main').innerHTML = '<div class="card">連不上後台，這場還沒存在這台。請連上網路再開一次。</div>'; }
+    else $('main').innerHTML = `<div class="card"><p class="warnbox">${esc(e.message)}</p><button class="btn" onclick="go('list')">回清單</button></div>`;
+  }
+}
+
+// ───────── 待傳佇列（這台、這個帳號） ─────────
+function outbox(id) { return LSU('out|' + (id || V.id)) || []; }
+function setOutbox(list, id) { return LSU('out|' + (id || V.id), list); }
+function pendingN(id) { return outbox(id).filter(o => !o.err).length; }
+const K = (pid, st) => pid + '|' + st + '|1';
+/** 一格現在顯示什麼：這台待傳的優先，其次後台 */
+// 每次畫面更新只解一次暫存，逐筆查找不再反覆解析整個佇列。
+function indexLocal(list) {
+  const index = new Map();
+  for(const item of list) index.set(K(item.pid,item.st),item);
+  return index;
+}
+function cellOf(pid,st,index) {
+  const lastLocal=(index || indexLocal(outbox())).get(K(pid,st));
+  const sv = V.d && V.d.cells[K(pid, st)];
+  if (lastLocal) return { v: lastLocal.v, f: lastLocal.flag, state: lastLocal.err ? 'err' : 'pend', err: lastLocal.err, op: lastLocal.op };
+  if (!sv) return null;
+  if (sv.c) return { v: '', f: '', state: 'conf', cands: sv.c, op: sv.h };
+  return { v: sv.v, f: sv.f, state: 'sync', op: sv.h, by: sv.by };
+}
+function baseOf(pid, st) { const c = cellOf(pid, st); return c && c.state !== 'err' ? c.op : ((V.d && V.d.cells[K(pid, st)]) || {}).h || ''; }
+function queue(pid, st, v, flag) {
+  const prev = cellOf(pid, st);
+  const o = { op: newOp(), pid: pid, st: st, tr: 1, v: v, flag: flag || '', base: baseOf(pid, st), at: nowTPE() };
+  if (!V.d || V.d.match.id!==V.id || V.d.match.status!=='進行中') { toast('賽事已停止記分，請確認賽況'); return null; }
+  const list=outbox(); list.push(o);
+  if (!setOutbox(list)) {
+    const msg='裝置沒有存下這筆，請保留畫面並確認儲存空間。';
+    if ($('pe')) $('pe').textContent=msg;
+    toast(msg,4500); setSync('err','儲存失敗'); return null;
+  }
+  setSync('off','本機待傳 '+pendingN()+' 筆');
+  V.undo.push({ op: o.op, pid: pid, st: st, prev: prev ? { v: prev.v, f: prev.f } : null }); if (V.undo.length > 30) V.undo.shift();
+  flushSoon();
+  return o;
+}
+let flushing = false, flushT = 0;
+function flushSoon() { clearTimeout(flushT); flushT = setTimeout(() => flush(), 300); }
+async function flush(id) {
+  id = id || V.id; if (!id || flushing) return;
+  const snapshot=outbox(id), send=snapshot.filter(o=>!o.err);
+  const owner=ME, session=TK;
+  if (!send.length) {
+    if(snapshot.length) setSync('err','有未存入的成績');
+    else if (!navigator.onLine) setSync('off','離線');
+    else setSync('ok','已同步');
+    return;
+  }
+  flushing = true; setSync('off', `同步中 ${send.length} 筆`);
+  let okRun = false;
+  try {
+    const r = await api({ action: 'wcRec', id: id, ops: send.slice(0, 200) });
+    if (session!==TK || owner!==ME) { flushing=false; return; }
+    okRun = true; changed++;
+    const done = {}, bad = {};
+    (r.res || []).forEach(x => { if (x.ok || x.dup) done[x.op] = 1; else if (x.err) bad[x.op] = x.err; });
+    const accepted=new Set(send.filter(o=>done[o.op]).map(o=>K(o.pid,o.st)));
+    const keep=outbox(id).filter(o=>!done[o.op] && !(o.err && accepted.has(K(o.pid,o.st)))).map(o=>bad[o.op]?{...o,err:bad[o.op]}:o);
+    if (!setOutbox(keep,id)) { setSync('err','本機待確認'); flushing=false; return; }
+    if (V.d && V.d.match.id === id) { Object.assign(V.d.cells, r.cells || {}); LSU('m|' + id, V.d); }
+    if (V.id!==id) { flushing=false; flush(); return; }
+    const nb = keep.filter(o=>o.err).length;
+    setSync(nb ? 'err' : pendingN(id) ? 'off' : 'ok', nb ? `${nb} 筆沒存進去` : pendingN(id) ? `待傳 ${pendingN(id)} 筆` : '已同步');
+    if (Object.keys(bad).length) toast('有 ' + nb + ' 筆沒存進去：' + esc(Object.values(bad)[0]), 5000);
+    const conf = Object.values(r.cells || {}).filter(c => c.c).length;
+    if (conf) toast(`⚠ ${conf} 筆跟別台裝置的成績不一樣，兩個值都留著，請主責教練核對`, 5000);
+  } catch (e) {
+    if (e.needLogin) { flushing = false; return loginBox('登入過期了。這台的成績都還在，登入後會自動送出。'); }
+    setSync('off', `離線：待傳 ${pendingN(id)} 筆`);
+  }
+  flushing = false;
+  if (V.id===id && V.view==='score' && V.d && document.activeElement!==$('q')) renderScore(true);
+  if (pendingN(id) && !document.hidden) setTimeout(() => flush(id), okRun ? 150 : 8000);   // 送成功但期間又有新的：馬上接著送；連不上：8 秒後再試
+}
+function flushAll() { flush(); }
+window.addEventListener('online', () => flush());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); if (V.view === 'score' || V.view === 'lead') loadMatch(true); } });
+setInterval(() => { if (!document.hidden && (V.view === 'score' || V.view === 'lead') && !pendingN() && $('pad').hidden) loadMatch(true); }, 30000);
+
+// ───────── 時間 ─────────
+function parseSec(s) {
+  s = String(s || '').trim().replace(/[：﹕]/g, ':').replace(/\s/g, '');
+  if (!s) return { err: '請輸入時間' };
+  let n;
+  const m = s.match(/^(\d{1,3}):(\d{1,2})(\.\d{1,2})?$/);
+  if (m) { if (Number(m[2]) > 59) return { err: '秒數不能超過 59（' + s + '）' }; n = Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) : 0); }
+  else if (/^\d{1,5}(\.\d{1,2})?$/.test(s)) n = Number(s);
+  else return { err: '格式不對，請打 5:20 或 320' };
+  if (!(n > 0)) return { err: '時間要大於 0' };
+  if (n >= 36000) return { err: '時間太長了' };
+  return { v: String(Math.round(n * 100) / 100) };
+}
+const fmtSec = v => { const n = Number(v); if (!(n > 0)) return ''; const m = Math.floor(n / 60), s = n - m * 60; return m ? `${m}:${(s < 10 ? '0' : '') + (Math.round(s * 100) / 100)}` : String(n); };
+
+// ───────── 記分（場邊） ─────────
+function teamOf(i) { return (V.d.match.cfg.teams || [])[i] || { name: '?', color: '#ccc' }; }
+function players() { return (V.d.match.cfg.roster || []).filter(p => p.inPlay); }
+function stName(k) { const s = (V.d.match.cfg.stations || []).find(x => x.k === k); return s ? s.name : k; }
+function renderScore(soft) {
+  const d = V.d, m = d.match, cfg = m.cfg;
+  $('ttl').textContent = m.name;
+  if (m.status === '籌備中') return go(d.role.lead ? 'setup' : 'list');
+  if (!V.st) V.st = LSU('st|' + m.id) || '';
+  if (!cfg.stations.some(s => s.k === V.st)) V.st = '';
+  const head = `<div class="row" style="margin-bottom:8px">${statusPill(m.status)}<span class="hint grow">主責：${esc(m.ownerName)}</span>${d.role.lead ? `<button class="btn sm ghost" id="toLead">主責核對</button>` : ''}<button class="btn sm ghost" id="toBoard">投影</button></div>`;
+  if (m.status === '已鎖定') { $('main').innerHTML = head + `<div class="okbox">這場已鎖定結算（${esc(m.lockedAt)}，${esc(m.lockedBy)}）。之後送的成績不會採用。</div>`; bindHead(); return; }
+  if (!V.st) {
+    $('main').innerHTML = head + `<div class="card"><h2>你在哪一站？</h2><p class="hint">選一次就好，這台會記住。</p><div class="stsel">${cfg.stations.map(s => `<button data-s="${s.k}"><b>${esc(s.name)}</b><small>${esc(s.dist)}</small></button>`).join('')}</div></div>`;
+    bindHead(); $('main').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { V.st = b.dataset.s; LSU('st|' + m.id, V.st); renderScore(); });
+    return;
+  }
+  const ps = players();
+  const local=outbox(), idx=indexLocal(local);
+  const rows = ps.map(p => ({ p, c:cellOf(p.pid,V.st,idx) }));
+  const isDone = r => r.c && r.c.state !== 'conf' && r.c.state !== 'err' && (r.c.v !== '' || r.c.f);
+  const isBad = r => r.c && (r.c.state === 'conf' || r.c.state === 'err' || r.c.f);
+  const todo = rows.filter(r => !isDone(r) && !isBad(r)), done = rows.filter(r => isDone(r) && !isBad(r)), bad = rows.filter(isBad);
+  const pick = V.tab === 'done' ? done : V.tab === 'bad' ? bad : todo;
+  const filterRows=()=>pick.filter(r=>inFilter(r.p));
+  const sub = d.subs[V.st];
+  const nPend = local.filter(o => o.st === V.st && !o.err).length;
+  $('main').innerHTML = head + `
+  <section class="scorecard">
+    <div class="row"><span class="dist">第 ${cfg.stations.findIndex(s=>s.k===V.st)+1} 站　${esc((cfg.stations.find(s=>s.k===V.st)||{}).dist||'')}</span>
+      <button class="switch" id="chSt">換站 ⇄</button></div>
+    <div class="row"><b class="grow">${esc(stName(V.st))}</b><strong>${done.length}<small> / ${rows.length} 人</small></strong></div>
+    <progress value="${done.length}" max="${rows.length||1}" aria-label="本站已記錄人數"></progress>
+    <div class="srinfo">${sub?'已交卷 · '+esc(sub.by):'本站進度'} · 待測 ${todo.length} 人${bad.length?' · 待確認 '+bad.length+' 人':''}${nPend?' · 待傳 '+nPend+' 筆':''}</div>
+  </section>
+  <div class="tabs"><button data-t="todo" class="${V.tab === 'todo' ? 'on' : ''}">待測 ${todo.length}</button><button data-t="done" class="${V.tab === 'done' ? 'on' : ''}">已完成 ${done.length}</button><button data-t="bad" class="${V.tab === 'bad' ? 'on' : ''}">異常 ${bad.length}</button></div>
+  <div class="lookup"><input class="search grow" id="q" aria-label="搜尋姓名或編號" placeholder="搜尋姓名或編號" autocomplete="off" value="${esc(V.q)}"><button id="clear" aria-label="清除搜尋">✕</button></div>
+  <div class="tabs"><button data-tm="-1" class="${V.team < 0 ? 'on' : ''}">全部隊伍</button>${cfg.teams.map((t, i) => `<button data-tm="${i}" class="${V.team === i ? 'on' : ''}"><span class="dot" style="--c:${t.color}"></span> ${esc(t.name)}</button>`).join('')}</div>
+  <div class="scope" id="scope" role="status"></div>
+  <div class="plist" id="players"></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="undo" ${V.undo.length ? '' : 'disabled'}>↶ 撤銷上一筆</button><span class="grow"></span>
+    ${sub ? `<button class="btn ghost sm" id="unsub">取消交卷</button>` : `<button class="btn" id="submit">這一站交卷</button>`}</div>`;
+  bindHead();
+  $('chSt').onclick = () => { V.st=''; V.tab='todo'; V.team=-1; V.q=''; LSU('st|' + m.id, ''); renderScore(); };
+  $('main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { V.tab = b.dataset.t; renderScore(); });
+  $('main').querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { V.team = Number(b.dataset.tm); renderScore(); });
+  function drawRows() {
+    const shown=filterRows(), limited=V.team>=0 || V.q.trim();
+    $('scope').textContent=limited ? '篩選結果 '+shown.length+' 人 · 本站此分類共 '+pick.length+' 人' : '';
+    let hint=V.tab==='todo' && !todo.length && rows.length ? (bad.length ? '待測名單已清空，仍有 '+bad.length+' 人需核對。' : nPend ? '已輸入，還有 '+nPend+' 筆待傳。' : '這一站都測完了') : !rows.length ? '本站尚無參賽名單' : limited ? '找不到符合條件的球員' : '這個分類目前沒有球員';
+    $('players').innerHTML=shown.length ? shown.map(pRow).join('') : '<div class="zero">'+hint+(limited?'<button id="resetQ" class="btn sm ghost">清除篩選</button>':'')+'</div>';
+    $('clear').hidden=!V.q;
+    if ($('resetQ')) $('resetQ').onclick=()=>{ V.team=-1; V.q=''; renderScore(); };
+  }
+  drawRows();
+  // 打字時保留原來的 input，避免中文選字和游標被整頁重繪打斷。
+  $('q').oninput=e=>{ V.q=e.target.value; drawRows(); };
+  $('clear').onclick=()=>{ V.q=''; $('q').value=''; drawRows(); $('q').focus(); };
+  $('players').onclick=e=>{ const target=e.target.closest('[data-p]'); if(target) openPad(target.dataset.p); };
+  $('undo').onclick = undoLast;
+  if ($('submit')) $('submit').onclick = async () => {
+    const miss=todo.length+bad.length;
+    if (local.some(o=>o.st===V.st && o.err)) return toast('還有成績未存入，請先到異常檢查。');
+    if (!rows.length) return toast('本站沒有參賽名單');
+    const submitStation=V.st;
+    if (nPend || outbox().some(o=>o.st===V.st && !o.err)) return toast('這台還有 ' + nPend + ' 筆沒同步，等同步完成再交卷', 3500);
+    if (!(await ask('整站交卷？', '<p>交卷包含所有隊伍，共 '+rows.length+' 人。</p>' + (miss ? `<p class="warnbox">還有 ${miss} 位沒有成績或有異常。交卷後主責教練會看到缺項。</p>` : '<p>全部都有成績了。</p>'), '交卷'))) return;
+    if (V.id!==m.id || submitStation!==V.st || outbox().some(o=>o.st===V.st)) return toast('本站資料已變更，請重新確認');
+    try { await api({ action: 'wcSubmit', id: m.id, st: V.st }); toast('✓ 已交卷'); loadMatch(true); } catch (e) { toast(esc(e.message), 4000); }
+  };
+  if ($('unsub')) $('unsub').onclick = async () => { try { await api({ action: 'wcSubmit', id: m.id, st: V.st, undo: 1 }); loadMatch(true); } catch (e) { toast(esc(e.message), 4000); } };
+  if (V.jump) { const j = V.jump; V.jump = ''; openPad(j); }
+}
+function inFilter(p) {
+  const q=V.q.trim().toLowerCase();
+  return (V.team<0 || p.team===V.team) && (!q || p.name.toLowerCase().includes(q) || String(p.pid).toLowerCase().includes(q));
+}
+function pRow(r) {
+  const p = r.p, c = r.c, t = teamOf(p.team);
+  let vl = '', ss = '';
+  if (c) {
+    vl = c.f ? `<span class="pill">${esc(c.f)}</span>` : c.state === 'conf' ? '' : esc(fmtSec(c.v));
+    ss = c.state === 'pend' ? '<span class="ss pend">本機待傳</span>' : c.state === 'sync' ? '<span class="ss sync">已同步</span>' : c.state === 'conf' ? '<span class="ss conf">有衝突</span>' : `<span class="ss err">${esc(c.err || '沒存進去')}</span>`;
+  }
+  return `<button class="p ${V.sel === p.pid ? 'sel' : ''}" data-p="${esc(p.pid)}" style="--c:${t.color}"><span class="nm"><b>${esc(p.name)}</b><small>#${esc(p.pid)} · ${esc(t.name)}${p.grade ? '・' + esc(p.grade) + ' 級' : ''}${p.cap ? '・隊長' : ''}</small></span><span class="vl">${vl}</span>${ss}</button>`;
+}
+function bindHead() {
+  if ($('toLead')) $('toLead').onclick = () => go('lead');
+  if ($('toBoard')) $('toBoard').onclick = () => window.open(location.pathname + '?' + new URLSearchParams({ board: V.id, api: API }).toString(), '_blank');
+}
+function closePad() { $('pad').hidden = true; $('pad').innerHTML = ''; V.sel = ''; }
+function openPad(pid) {
+  const p = players().find(x => x.pid === pid); if (!p) return;
+  V.sel = pid; const t = teamOf(p.team), c = cellOf(pid, V.st);
+  document.querySelectorAll('.p.sel').forEach(x => x.classList.remove('sel'));
+  const el = document.querySelector(`[data-p="${CSS.escape(pid)}"]`); if (el) { el.classList.add('sel'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  const confHtml = c && c.state === 'conf' ? `<div class="err">⚠ 兩台裝置的值不同：${c.cands.map(x => esc(fmtSec(x.v) || x.flag) + '（' + esc(x.by) + '）').join('、')}。請主責教練選定。</div>` : '';
+  $('pad').innerHTML = `<div class="who"><span class="dot" style="--c:${t.color}"></span><b>${esc(p.name)}</b><span>${esc(t.name)}</span><span class="grow"></span><span>${esc(stName(V.st))}</span><button class="btn sm ghost" id="pX" aria-label="關閉記分鍵盤" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">✕</button></div>
+    ${confHtml}<input id="pv" inputmode="decimal" autocomplete="off" aria-label="輸入分秒或總秒數" placeholder="5:20 或 320" value="${c && c.v && c.state !== 'conf' ? esc(fmtSec(c.v)) : ''}">
+    <div class="err" id="pe"></div>
+    <div class="acts"><button id="pColon">： 分秒</button><button data-fl="缺賽">缺賽</button><button data-fl="傷退">傷退</button><button data-fl="未測">未測</button><button id="pClr">清除這格</button><button id="pSkip">跳過</button>
+    <button class="save" id="pOk">儲存 → 下一位</button></div>`;
+  $('pad').hidden = false;
+  const inp = $('pv'); setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  $('pX').onclick = () => { closePad(); renderScore(true); };
+  $('pColon').onclick = () => { if (!inp.value.includes(':')) inp.value += ':'; inp.focus(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pOk').click(); } };
+  $('pOk').onclick = async () => {
+    const r = parseSec(inp.value); if (r.err) { $('pe').textContent = r.err; return; }
+    if (Number(r.v) < 15 && !(await ask('確定是 ' + r.v + ' 秒？', '<p>比一般成績短很多，確認不是打錯（例如 5:20 打成 5.20）。</p>', '確定'))) { inp.focus(); return; }
+    if (queue(pid, V.st, r.v, '')) nextAfter(pid);
+  };
+  $('pad').querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { if (!queue(pid, V.st, '', b.dataset.fl)) return; toast(esc(p.name) + '：' + b.dataset.fl + '（待主責教練確認）'); nextAfter(pid); });
+  $('pClr').onclick = () => { if (!c) { toast('這格本來就是空的'); return; } if (queue(pid, V.st, '', '')) nextAfter(pid, true); };
+  $('pSkip').onclick = () => nextAfter(pid);
+}
+/** 存完自動跳下一位（同一個篩選條件下、還沒測的） */
+function nextAfter(pid, stay) {
+  const ps=players().filter(inFilter), idx=indexLocal(outbox());
+  const i = ps.findIndex(p => p.pid === pid);
+  const order = ps.slice(i + 1).concat(ps.slice(0, i));
+  const nx = stay ? null : order.find(p => { const c = cellOf(p.pid,V.st,idx); return !c || (c.v === '' && !c.f && c.state!=='err' && c.state!=='conf'); });
+  closePad(); renderScore(true);
+  if (nx) openPad(nx.pid); else if (!stay) toast('目前篩選下沒有下一位待測球員');
+}
+function undoLast() {
+  const u = V.undo.pop(); if (!u) return;
+  const list = outbox(), i = list.findIndex(o => o.op === u.op);
+  if (i >= 0 && !flushing) { list.splice(i, 1); if(!setOutbox(list)){ V.undo.push(u);return toast('撤銷失敗，請確認裝置空間'); } toast('已撤銷（還沒送出，直接拿掉）'); }
+  else { if(!queue(u.pid, u.st, u.prev ? u.prev.v : '', u.prev ? u.prev.f : '')) { V.undo.push(u); return; } V.undo.pop(); toast('已撤銷：改回 ' + (u.prev ? esc(fmtSec(u.prev.v) || u.prev.f) : '空白')); }
+  renderScore(true);
+}
+
+// ───────── 開賽前設定（主責） ─────────
+function renderSetup() {
+  const d = V.d, m = d.match, cfg = m.cfg;
+  $('ttl').textContent = m.name + '｜開賽設定';
+  if (m.status !== '籌備中') return go('score');
+  if (!d.role.lead) { $('main').innerHTML = '<div class="card">還在籌備中，主責教練開賽後就能記分。</div>'; return; }
+  if (!LIST) { api({ action: 'wcList' }).then(x => { LIST = x; if (V.view === 'setup') renderSetupKeep(); }).catch(() => {}); }   // 記分教練名單要用
+  const coaches = (LIST && LIST.coaches) || [];
+  const grades = ['A', 'B', 'C'];
+  $('main').innerHTML = `
+  <div class="card"><h2>${esc(m.name)}</h2><p class="hint">名單來自 ${esc(m.draftAt)} 確認的分組（帶入隊伍、隊色、隊長）。${m.mode === '4w' ? '四週積分模式：第 3 週同級排名換分。' : 'HYROX 總用時模式：個人四站秒數加總。'}</p>
+    <p class="warnbox">分級（A／B／C）不會從隊伍推定，請逐一核對。沒填分級的人在結算前列為「資格未定」。</p></div>
+  <div class="card"><h3>應賽名單與分級</h3><p class="hint">取消勾選＝只在活動名單、這場不應賽（例如請假）。</p>
+    ${cfg.teams.map((t, i) => `<h3 style="margin-top:12px"><span class="dot" style="--c:${t.color}"></span> ${esc(t.name)} <small class="hint">隊長 ${esc(t.capName)}</small> <button class="btn sm ghost" data-allg="${i}">這隊全部設 A</button></h3>
+      <table class="tbl">${cfg.roster.filter(p => p.team === i).map(p => `<tr><td><label><input type="checkbox" data-play="${esc(p.pid)}" ${p.inPlay ? 'checked' : ''}> ${esc(p.name)}${p.cap ? '（隊長）' : ''}</label></td>
+        <td class="num"><span class="gbtn">${grades.map(g => `<button data-g="${esc(p.pid)}" data-gv="${g}" class="${p.grade === g ? 'on' : ''}">${g}</button>`).join('')}</span></td></tr>`).join('')}</table>`).join('')}
+  </div>
+  <div class="two">
+  <div class="card"><h3>站別</h3>${cfg.stations.map((s, i) => `<div class="row" style="margin:4px 0"><b>${i + 1}</b><input class="search" style="flex:1" data-sn="${i}" value="${esc(s.name)}"><input class="search" style="width:120px" data-sd="${i}" value="${esc(s.dist)}"></div>`).join('')}
+    ${m.mode === 'hyrox' ? '<p class="hint">推雪橇趟數、弓箭步距離、計時起訖請在這裡寫清楚。第一版只做分站秒數加總（排隊不算）。</p>' : ''}</div>
+  <div class="card">${m.mode === '4w' ? `<h3>名次換積分</h3><div class="row">${cfg.points.map((x, i) => `<label>第 ${i + 1} 名 <input class="search" style="width:70px" data-pt="${i}" value="${x}"></label>`).join('')}</div>`
+    : `<h3>團隊怎麼算</h3><select class="search" id="tmeth"><option value="none" ${cfg.teamMethod === 'none' ? 'selected' : ''}>先只列個人成績（還沒定規程）</option><option value="sum" ${cfg.teamMethod === 'sum' ? 'selected' : ''}>全隊總秒數加總</option><option value="avg" ${cfg.teamMethod === 'avg' ? 'selected' : ''}>全隊平均秒數</option><option value="topN" ${cfg.teamMethod === 'topN' ? 'selected' : ''}>取最快 N 人加總</option></select><input class="search" id="topn" placeholder="N" value="${cfg.topN || ''}" style="margin-top:6px">`}
+    <h3 style="margin-top:12px">記分教練</h3><p class="hint">只有勾選的教練（和你）能送成績。</p>
+    ${coaches.filter(c => c.user !== (LIST && LIST.me)).map(c => `<label style="display:block;margin:4px 0"><input type="checkbox" data-staff="${esc(c.user)}" ${(cfg.staff || []).includes(c.user) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('') || '<p class="hint">（讀不到教練名單）</p>'}
+  </div></div>
+  <div class="row"><button class="btn ghost" id="sSave">儲存設定</button><span class="grow"></span><button class="btn lime" id="sStart">鎖定應賽名單並開賽</button></div>`;
+  // 還沒送出的修改放在 V.sch（畫面重畫也不會丟）；換場或送出成功才清掉
+  if (!V.sch || V.sch.id !== m.id) V.sch = { id: m.id, grades: {}, inPlay: {} };
+  const ch = V.sch;
+  $('main').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const pid = b.dataset.g, cur = cfg.roster.find(p => p.pid === pid); const g = cur.grade === b.dataset.gv ? '' : b.dataset.gv; cur.grade = g; ch.grades[pid] = g; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.gv === g)); });
+  $('main').querySelectorAll('[data-allg]').forEach(b => b.onclick = () => { cfg.roster.filter(p => p.team === Number(b.dataset.allg)).forEach(p => { p.grade = 'A'; ch.grades[p.pid] = 'A'; }); renderSetupKeep(); });
+  $('main').querySelectorAll('[data-play]').forEach(x => x.onchange = () => { ch.inPlay[x.dataset.play] = x.checked; cfg.roster.find(p => p.pid === x.dataset.play).inPlay = x.checked; });
+  const collect = () => {
+    const c = { grades: ch.grades, inPlay: ch.inPlay };
+    c.stations = cfg.stations.map((s, i) => ({ name: $('main').querySelector(`[data-sn="${i}"]`).value, dist: $('main').querySelector(`[data-sd="${i}"]`).value }));
+    if (m.mode === '4w') c.points = cfg.points.map((x, i) => $('main').querySelector(`[data-pt="${i}"]`).value);
+    else { c.teamMethod = $('tmeth').value; c.topN = $('topn').value; }
+    c.staff = [...$('main').querySelectorAll('[data-staff]')].filter(x => x.checked).map(x => x.dataset.staff);
+    return c;
+  };
+  const save = async () => { const r = await api({ action: 'wcSetup', id: m.id, ver: m.ver, change: collect() }); m.ver = r.ver; V.sch = null; };
+  $('sSave').onclick = async () => { try { await save(); toast('✓ 已存'); loadMatch(true); } catch (e) { toast(esc(e.message), 4000); } };
+  $('sStart').onclick = async () => {
+    const out = cfg.roster.filter(p => !p.inPlay), ng = cfg.roster.filter(p => p.inPlay && !p.grade);
+    const ok = await ask('鎖定應賽名單、開始記分？', `<p>活動名單 ${cfg.roster.length} 人 → 本場應賽 ${cfg.roster.length - out.length} 人。</p>
+      ${out.length ? `<p class="warnbox">不應賽：${out.map(p => esc(p.name)).join('、')}</p>` : ''}
+      ${ng.length && m.mode === '4w' ? `<p class="warnbox">還有 ${ng.length} 位分級未定（可以開賽，結算前要補）</p>` : ''}<p class="hint">開賽後應賽名單和規則就鎖住；分級和記分教練還能改。</p>`, '開賽');
+    if (!ok) return;
+    try { const r = await api({ action: 'wcStart', id: m.id, ver: m.ver, change: collect() }); V.sch = null; toast(`✓ 開賽：應賽 ${r.diff.play} 人`); V.d = null; go('score'); } catch (e) { toast(esc(e.message), 4000); }
+  };
+}
+function renderSetupKeep() {   // 重畫前先把畫面上打到一半的欄位收回設定（站名、距離、積分、團隊算法、記分教練）
+  const mn = $('main'), cfg = V.d && V.d.match && V.d.match.cfg;
+  if (cfg && mn.querySelector('#sStart')) {
+    cfg.stations.forEach((s, i) => { const a = mn.querySelector(`[data-sn="${i}"]`), b = mn.querySelector(`[data-sd="${i}"]`); if (a) s.name = a.value; if (b) s.dist = b.value; });
+    if (cfg.points) cfg.points = cfg.points.map((x, i) => { const e = mn.querySelector(`[data-pt="${i}"]`); return e ? e.value : x; });
+    if ($('tmeth')) cfg.teamMethod = $('tmeth').value; if ($('topn')) cfg.topN = $('topn').value;
+    const st = mn.querySelectorAll('[data-staff]'); if (st.length) cfg.staff = [...st].filter(x => x.checked).map(x => x.dataset.staff);
+  }
+  renderSetup();
+}
+
+// ───────── 主責核對 ─────────
+function renderLead() {
+  const d = V.d, m = d.match, cfg = m.cfg, iss = d.issues, sc = d.score;
+  $('ttl').textContent = m.name + '｜主責核對';
+  if (!d.role.lead) return go('score');
+  const locked = m.status === '已鎖定';
+  const tn = i => `<span class="dot" style="--c:${teamOf(i).color}"></span> ${esc(teamOf(i).name)}`;
+  const pend = pendingN();
+  const prog = cfg.stations.map(s => {
+    const ps = players(); const n = ps.filter(p => { const c = d.cells[K(p.pid, s.k)]; return c && !c.c && (c.v !== '' || c.f); }).length;
+    return `<tr><td>${esc(s.name)}</td><td class="num">${n}／${ps.length}</td><td>${d.subs[s.k] ? '✓ 已交卷（' + esc(d.subs[s.k].by) + '）' : '<span class="hint">未交卷</span>'}</td></tr>`;
+  }).join('');
+  const nIss = iss.missing.length + iss.conflicts.length + iss.flagged.length + iss.nograde.length + iss.unsubmitted.length;
+  const tabs = [['miss', `缺項 ${iss.missing.length}`], ['conf', `衝突 ${iss.conflicts.length}`], ['flag', `待確認 ${iss.flagged.length}`], ['grade', `分級未定 ${iss.nograde.length}`], ['res', '計分表'], ...(m.mode === '4w' ? [['week', '四週積分']] : []), ['fix', locked ? '更正' : '結算']];
+  let body = '';
+  const L = V.leadTab;
+  if (L === 'miss') body = iss.missing.length ? `<table class="tbl">${iss.missing.map(x => `<tr><td>${tn(x.team)}</td><td><b>${esc(x.name)}</b></td><td>${esc(stName(x.st))}</td><td class="num">${locked ? '' : `<button class="btn sm" data-jump="${esc(x.pid)}" data-js="${x.st}">去補</button>`}</td></tr>`).join('')}</table>` : '<p class="okbox">沒有缺項 👍</p>';
+  if (L === 'conf') body = iss.conflicts.length ? iss.conflicts.map(x => `<div class="card"><b>${esc(x.name)}</b>　${esc(stName(x.st))}　${tn(x.team)}<div class="row" style="margin-top:8px">${x.cands.map(c => `<button class="btn sm ${locked ? '' : ''}" data-pick="${esc(x.pid)}" data-ps="${x.st}" data-pv="${esc(c.v)}" data-pf="${esc(c.flag)}">${esc(fmtSec(c.v) || c.flag)}<small>（${esc(c.by)} ${esc(String(c.at).slice(11, 16))}）</small></button>`).join('')}</div></div>`).join('') : '<p class="okbox">沒有衝突</p>';
+  if (L === 'flag') body = iss.flagged.length ? `<p class="hint">「不列入應賽」：這位不影響隊伍完賽（個人不計分）。「維持缺項」：這隊不產生正式隊分。不會自動補成 0 秒。</p><table class="tbl">${iss.flagged.map(x => `<tr><td>${tn(x.team)}</td><td><b>${esc(x.name)}</b><br><small>${esc(stName(x.st))}：${esc(x.flag)}</small></td><td class="num"><button class="btn sm" data-hdl="${esc(x.pid)}" data-how="excuse">不列入應賽</button> <button class="btn sm ghost" data-hdl="${esc(x.pid)}" data-how="keep">維持缺項</button></td></tr>`).join('')}</table>` : '<p class="okbox">沒有待確認的缺賽／傷退／未測</p>';
+  if (L === 'grade') body = iss.nograde.length ? `<table class="tbl">${iss.nograde.map(x => `<tr><td>${tn(x.team)}</td><td><b>${esc(x.name)}</b></td><td class="num"><span class="gbtn">${['A', 'B', 'C'].map(g => `<button data-ng="${esc(x.pid)}" data-gv="${g}">${g}</button>`).join('')}</span></td></tr>`).join('')}</table>` : '<p class="okbox">分級都確定了</p>';
+  if (L === 'res') body = resTable();
+  if (L === 'week') body = weekBox();
+  if (L === 'fix') body = locked ? fixBox() : settleBox(nIss, pend);
+  $('main').innerHTML = `<div class="row" style="margin-bottom:8px">${statusPill(m.status)}<span class="grow"></span>${locked ? '' : '<button class="btn sm ghost" id="toScore">回記分</button>'}<button class="btn sm ghost" id="toBoard">投影</button><button class="btn sm ghost" id="reload">重新整理</button></div>
+  <div class="card"><table class="tbl"><tr><th>站</th><th class="num">有成績</th><th>交卷</th></tr>${prog}</table>${pend ? `<p class="warnbox">這台還有 ${pend} 筆沒同步</p>` : ''}<p class="hint">最後同步：${esc(d.last || '—')}</p></div>
+  <div class="tabs">${tabs.map(t => `<button data-lt="${t[0]}" class="${L === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+  <div class="card" style="margin-top:8px">${body}</div>`;
+  if ($('toScore')) $('toScore').onclick = () => go('score');
+  $('toBoard').onclick = () => window.open(location.pathname + '?' + new URLSearchParams({ board: V.id, api: API }).toString(), '_blank');
+  $('reload').onclick = () => loadMatch();
+  $('main').querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { V.leadTab = b.dataset.lt; renderLead(); });
+  $('main').querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { V.st = b.dataset.js; LSU('st|' + m.id, V.st); V.tab = 'todo'; V.team = -1; V.q = ''; V.jump = b.dataset.jump; go('score'); });
+  const act = async (params, okMsg) => { try { await api(Object.assign({ id: m.id }, params)); toast(okMsg); loadMatch(); } catch (e) { toast(esc(e.message), 4000); } };
+  $('main').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => act({ action: 'wcResolve', pid: b.dataset.pick, st: b.dataset.ps, v: b.dataset.pv, flag: b.dataset.pf }, '✓ 已選定'));
+  $('main').querySelectorAll('[data-hdl]').forEach(b => b.onclick = () => act({ action: 'wcHandle', pid: b.dataset.hdl, how: b.dataset.how }, '✓ 已處理'));
+  $('main').querySelectorAll('[data-ng]').forEach(b => b.onclick = () => act({ action: 'wcSetup', ver: m.ver, change: { grades: { [b.dataset.ng]: b.dataset.gv } } }, '✓ 分級已存'));
+  bindWeek(); bindSettle(); bindFix();
+}
+function resTable() {
+  const d = V.d, m = d.match, cfg = m.cfg, sc = d.score, prov = m.status !== '已鎖定';
+  const tl = sc.teams.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99));
+  let h = `<h3>隊伍${prov ? '（暫排，以已同步的成績計）' : '（已結算）'}</h3><table class="tbl"><tr><th>名次</th><th>隊伍</th><th class="num">完成</th><th class="num">${m.mode === '4w' ? '隊內均分' : '團隊成績'}</th>${m.mode === '4w' ? '<th class="num">週積分</th>' : ''}</tr>
+    ${tl.map(t => `<tr><td>${t.rank || '—'}</td><td><span class="dot" style="--c:${teamOf(t.i).color}"></span> ${esc(teamOf(t.i).name)}</td><td class="num">${t.done}／${t.n}</td><td class="num">${t.score == null ? '未齊' : m.mode === '4w' ? t.score.toFixed(1) : esc(fmtSec(t.score))}</td>${m.mode === '4w' ? `<td class="num">${t.pts == null ? '—' : t.pts}${prov && t.pts != null ? '（暫定）' : ''}</td>` : ''}</tr>`).join('')}</table>`;
+  if (m.mode === '4w') {
+    h += `<h3 style="margin-top:14px">個人（同級各站排名換 0～100 分）</h3><div style="overflow:auto"><table class="tbl"><tr><th>球員</th><th>級</th>${cfg.stations.map(s => `<th class="num">${esc(s.name)}</th>`).join('')}<th class="num">平均</th></tr>
+      ${players().map(p => { const x = sc.people[p.pid] || {}; return `<tr><td><span class="dot" style="--c:${teamOf(p.team).color}"></span> ${esc(p.name)}</td><td>${esc(p.grade || '未定')}</td>${cfg.stations.map(s => { const c = d.cells[K(p.pid, s.k)]; return `<td class="num">${c && c.v ? esc(fmtSec(c.v)) : c && c.f ? esc(c.f) : '—'}<br><small class="hint">${x.sc && x.sc[s.k] != null ? x.sc[s.k].toFixed(1) : ''}</small></td>`; }).join('')}<td class="num"><b>${x.avg == null ? '—' : x.avg.toFixed(1)}</b></td></tr>`; }).join('')}</table></div>`;
+  } else {
+    h += `<h3 style="margin-top:14px">個人總用時（低者優先）</h3><table class="tbl"><tr><th>名次</th><th>球員</th>${cfg.stations.map(s => `<th class="num">${esc(s.name)}</th>`).join('')}<th class="num">總秒數</th></tr>
+      ${sc.ind.map(x => `<tr><td>${x.rank || '—'}</td><td><span class="dot" style="--c:${teamOf(x.team).color}"></span> ${esc(x.name)}</td>${cfg.stations.map(s => { const c = d.cells[K(x.pid, s.k)]; return `<td class="num">${c && c.v ? esc(fmtSec(c.v)) : c && c.f ? esc(c.f) : '—'}</td>`; }).join('')}<td class="num"><b>${x.total == null ? '未齊' : x.total + ' 秒'}</b></td></tr>`).join('')}</table>`;
+  }
+  return h;
+}
+function weekBox() {
+  const d = V.d, m = d.match, cfg = m.cfg, tot = d.total || [];
+  const wks = cfg.weeks || [];
+  const n = cfg.teams.length;
+  let h = `<p class="hint">第 1、2、4 週輸入各隊當週名次（同名次可以並列）；第 3 週由計時自動算，鎖定前標「暫定」、不併入已結算總分。</p>`;
+  wks.filter(w => !w.timed).forEach(w => {
+    const cur = (d.weeks[String(w.w)] || {}).ranks || {};
+    h += `<h3 style="margin-top:10px">第 ${w.w} 週｜${esc(w.name)}</h3><div class="row">${cfg.teams.map((t, i) => `<label><span class="dot" style="--c:${t.color}"></span> ${esc(t.name)} <select data-wk="${w.w}" data-wi="${i}">${['', ...Array.from({ length: n }, (_, k) => k + 1)].map(r => `<option value="${r}" ${String(cur[i] || '') === String(r) ? 'selected' : ''}>${r ? '第 ' + r + ' 名' : '—'}</option>`).join('')}</select></label>`).join('')}<button class="btn sm" data-wsave="${w.w}">存第 ${w.w} 週</button></div>`;
+  });
+  const rows = tot.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99));
+  h += `<h3 style="margin-top:14px">四週總積分</h3><table class="tbl"><tr><th>名次</th><th>隊伍</th>${wks.map(w => `<th class="num">W${w.w}</th>`).join('')}<th class="num">總分</th></tr>
+    ${rows.map(r => `<tr><td>${r.rank}</td><td><span class="dot" style="--c:${teamOf(r.i).color}"></span> ${esc(teamOf(r.i).name)}</td>${wks.map(w => { const x = r.w[w.w]; return `<td class="num">${x ? x.pts + (x.prov ? '<small class="hint">暫</small>' : '') : '—'}</td>`; }).join('')}<td class="num"><b>${r.total}</b>${r.provExtra ? `<small class="hint">＋暫定 ${r.provExtra}</small>` : ''}</td></tr>`).join('')}</table>
+    <p class="hint">同分並列（例：1、1、3）。如果有決勝規則，請教練團確認後再處理，系統不會按輸入順序破同分。</p>`;
+  return h;
+}
+function bindWeek() {
+  $('main').querySelectorAll('[data-wsave]').forEach(b => b.onclick = async () => {
+    const w = b.dataset.wsave, ranks = {};
+    $('main').querySelectorAll(`[data-wk="${w}"]`).forEach(s => { ranks[s.dataset.wi] = s.value; });
+    try { await api({ action: 'wcWeek', id: V.id, week: w, ranks: ranks }); toast('✓ 第 ' + w + ' 週已存'); loadMatch(); } catch (e) { toast(esc(e.message), 4000); }
+  });
+}
+function settleBox(nIss, pend) {
+  return `<h3>結算</h3><p class="hint">各站交卷、這台同步完成後，後台會重算全部成績；確認無誤再鎖定。鎖定後遲到的成績不會自動覆蓋，要改只能用「更正」（會記修改人、時間、原因、前後結果）。</p>
+    ${pend ? `<p class="warnbox">這台還有 ${pend} 筆沒同步，先等同步完成。</p>` : ''}
+    <div id="setRes"></div><div class="row"><button class="btn ghost" id="setChk">檢查能不能結算</button><button class="btn lime" id="setLock" disabled>鎖定結算</button></div>`;
+}
+function bindSettle() {
+  if (!$('setChk')) return;
+  $('setChk').onclick = async () => {
+    try {
+      const r = await api({ action: 'wcSettle', id: V.id, mode: 'preview' });
+      $('setRes').innerHTML = r.can ? '<p class="okbox">✓ 可以結算。下面是後台重算的結果，核對後按「鎖定結算」。</p>' + resTable() : `<p class="warnbox">還不能結算：<br>${r.block.map(esc).join('<br>')}</p>`;
+      $('setLock').disabled = !r.can || outbox().length > 0;
+    } catch (e) { toast(esc(e.message), 4000); }
+  };
+  $('setLock').onclick = async () => {
+    if (!(await ask('鎖定結算？', '<p>鎖定後這場成績就定案，記分站送來的新成績不會採用。</p>', '鎖定'))) return;
+    if (outbox().length) return toast('尚有未同步或異常成績，請先核對。');
+    try { await api({ action: 'wcSettle', id: V.id, mode: 'lock', clientPending: pendingN() }); toast('✓ 已鎖定'); V.leadTab = 'res'; loadMatch(); } catch (e) { toast(esc(e.message), 4000); }
+  };
+}
+function fixBox() {
+  const d = V.d, cfg = d.match.cfg;
+  return `<h3>更正（已鎖定）</h3><p class="hint">只有主責教練可以更正。一定要寫原因，系統會留下修改人、時間、原因、改前改後的成績與名次。</p>
+    <select class="search" id="fxP">${players().map(p => `<option value="${esc(p.pid)}">${esc(teamOf(p.team).name)}｜${esc(p.name)}</option>`).join('')}</select>
+    <select class="search" id="fxS" style="margin-top:6px">${cfg.stations.map(s => `<option value="${s.k}">${esc(s.name)}</option>`).join('')}</select>
+    <input class="search" id="fxV" inputmode="decimal" placeholder="新的時間（5:20 或 320）" style="margin-top:6px">
+    <input class="search" id="fxW" placeholder="原因（必填，例：計時員抄錯）" style="margin-top:6px">
+    <div class="row" style="margin-top:8px"><button class="btn bad" id="fxGo">送出更正</button></div>
+    ${(d.corrections || []).length ? `<h3 style="margin-top:14px">更正紀錄</h3><table class="tbl">${d.corrections.map(c => { let x = {}; try { x = JSON.parse(c.data); } catch (e) {} return `<tr><td>${esc(c.at)}<br><small>${esc(c.by)}</small></td><td>${esc((players().find(p => p.pid === c.pid) || {}).name || c.pid)}｜${esc(stName(c.st))}<br>${esc(x.from ? fmtSec(x.from.v) || x.from.flag : '空白')} → <b>${esc(fmtSec(c.v) || c.flag)}</b></td><td>${esc(c.why)}</td></tr>`; }).join('')}</table>` : ''}`;
+}
+function bindFix() {
+  if (!$('fxGo')) return;
+  $('fxGo').onclick = async () => {
+    const r = parseSec($('fxV').value); if (r.err) return toast(r.err);
+    if ($('fxW').value.trim().length < 2) return toast('請寫原因');
+    try {
+      const x = await api({ action: 'wcCorrect', id: V.id, pid: $('fxP').value, st: $('fxS').value, v: r.v, why: $('fxW').value.trim() });
+      const nm = i => teamOf(i).name;
+      toast('✓ 已更正。名次：' + x.before.map(t => nm(t.i) + (t.rank || '—')).join(' ') + ' → ' + x.after.map(t => nm(t.i) + (t.rank || '—')).join(' '), 6000); loadMatch();
+    } catch (e) { toast(esc(e.message), 4000); }
+  };
+}
+
+// ───────── 投影 ─────────
+async function board() {
+  document.body.classList.add('board'); $('top').hidden = true;
+  const draw = b => {
+    const tl = b.teams.map((t, i) => Object.assign({ i }, t));
+    const order = tl.slice().sort((a, c) => (a.rank || 99) - (c.rank || 99) || a.i - c.i);
+    const tot = b.total ? b.total.slice().sort((a, c) => (a.rank || 99) - (c.rank || 99)) : null;
+    $('main').className = 'bd';
+    $('main').innerHTML = `<h1>${esc(b.name)}</h1><div class="sub">${b.settled ? '✓ 已結算' : '比賽進行中・暫排（以已同步的成績計）'}</div>
+      <div class="bgrid">${order.map(t => { const pct = t.need ? Math.round(t.done / t.need * 100) : 0; return `<div class="bt" style="--c:${t.color}"><div class="n">${esc(t.name)}</div>
+        <div class="rk">${t.rank ? '#' + t.rank : '—'}<small>${t.rank ? (b.settled ? '名' : '暫排') : '成績未齊'}</small></div>
+        ${t.score != null ? `<div class="sc">${b.mode === '4w' ? '隊內均分 ' + t.score.toFixed(1) + (t.pts != null ? '・週積分 ' + t.pts : '') : '團隊 ' + t.score}</div>` : ''}
+        <div class="bar"><i style="width:${pct}%;--c:${t.color}"></i></div><div class="pg">完成進度 ${pct}%</div></div>`; }).join('')}</div>
+      ${tot ? `<div class="btot"><table><tr><th>四週總積分</th>${(b.weeks || []).map(w => `<th>W${w.w}</th>`).join('')}<th>總分</th></tr>${tot.map(r => `<tr><td style="text-align:left"><span class="dot" style="--c:${b.teams[r.i].color};width:22px;height:22px"></span> ${esc(b.teams[r.i].name)}</td>${(b.weeks || []).map(w => { const x = r.w && r.w[w.w]; return `<td>${x ? x.pts + (x.prov ? '<small style="color:#9db">暫</small>' : '') : '—'}</td>`; }).join('')}<td><b>${r.total}</b>${r.provExtra ? `<small style="color:#9db">＋暫定 ${r.provExtra}</small>` : ''}</td></tr>`).join('')}</table></div>` : ''}
+      <div class="bfoot">最後同步 ${esc(b.last || '—')}　・　畫面每 15 秒自動更新</div>`;
+  };
+  const tick = async () => {
+    try { const b = await api({ action: 'wcBoard', id: V.id }); LS0('board|' + V.id, b); draw(b); }
+    catch (e) { if (e.needLogin) return loginBox('投影要先用教練帳號登入一次'); const c = LS0('board|' + V.id); if (c) draw(c); }
+  };
+  const c = LS0('board|' + V.id); if (c) draw(c);
+  await tick(); setInterval(() => { if (!document.hidden) tick(); }, 15000);
+}
+
+window.__wcT = { boot: 0 };
+boot().then(() => { window.__wcT.boot = Math.round(performance.now() - T0); });
+</script>
+</body>
+</html>
