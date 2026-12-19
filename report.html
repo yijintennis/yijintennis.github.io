@@ -160,6 +160,11 @@ body.mob{background:var(--bg)}
 .ctl .sv{display:flex;align-items:center;gap:12px}
 .ctl button{background:#163E30;color:#fff;border:0;border-radius:10px;padding:10px 22px;font:inherit;font-weight:800;cursor:pointer}
 .ctl button:disabled{opacity:.5}
+.ctl .p1h{font-size:13px;color:#55665c;display:flex;justify-content:space-between;gap:8px}
+.ctl .p1h a{color:#188052;font-weight:700;text-decoration:none;margin:0 4px}
+.ctl .p1n{font-size:13px;color:#9a4f0f;font-weight:700}
+.ctl .opts label{margin:3px 14px 3px 0}
+.bot.one{grid-template-columns:1fr!important}
 .ctl .hint{font-size:12.5px;color:#7a5a12;background:#FFF8DF;border-radius:8px;padding:6px 10px}
 .pg2{position:relative}
 .pg2.off{opacity:.45}
@@ -368,6 +373,10 @@ Object.assign(T['zh-Hant'], {
   trNote: '教練想對您說', trNoteBy: n => `— ${n} 教練`,
   trNone: '這段期間還沒有體能訓練紀錄。', trFoot: '資料來自奕晉體能部的訓練紀錄（每堂課教練現場記錄）。完整的檢測結果請看第 1 頁。',
   cat: { '力量': '力量', '爆發': '爆發', '速度': '速度', '心肺': '心肺' },
+  p1Title: '第 1 頁：報告要顯示哪些數據', p1Items: '測試項目（取消勾選＝報告不列這項）', p1Secs: '區塊', p1All: '全選', p1None: '全不選',
+  p1Sec: { glance: '一眼看懂', limb: '左右平衡・受傷預防', coach: '教練的話', notes: '本次未測／補測說明' },
+  p1Hint: '取消勾選的項目不會出現在報告、PDF 和列印裡，也不會拿來寫「一眼看懂」。原始成績不會被改動。', p1Hidden: n => `已隱藏 ${n} 項`,
+  p1Local: '這份檢測還沒有可儲存的設定，勾選只在這次畫面有效。',
   ctlTitle: '第 2 頁：這段時間的訓練（給家長看）', ctlOn: '附在報告裡（下載 PDF、列印會多這一頁）',
   ctlShow: { count: '上了幾堂', focus: '練了哪些能力', lifts: '力量的成長', prs: '破自己的紀錄', links: '檢測進步跟訓練的關係' },
   ctlNote: '教練想對家長說（例：這三個月他每週都穩定來，深蹲從 30 公斤進步到 45 公斤，下一階段我們會加強…）',
@@ -387,6 +396,10 @@ Object.assign(T.en, {
   trNote: 'A note from the coach', trNoteBy: n => `— Coach ${n}`,
   trNone: 'No fitness training recorded in this period yet.', trFoot: 'Source: Yijin fitness department training logs (recorded by coaches during each session). Full test results are on page 1.',
   cat: { '力量': 'Strength', '爆發': 'Power', '速度': 'Speed', '心肺': 'Conditioning' },
+  p1Title: 'Page 1: data shown in this report', p1Items: 'Tests (untick = leave out of the report)', p1Secs: 'Sections', p1All: 'All', p1None: 'None',
+  p1Sec: { glance: 'At a glance', limb: 'Limb symmetry', coach: 'Coach notes', notes: 'Not-tested / retest notes' },
+  p1Hint: 'Unticked items are left out of the report, PDF and print, and are not used for "At a glance". Raw results are not changed.', p1Hidden: n => `${n} hidden`,
+  p1Local: 'Settings for this test cannot be saved yet; ticks apply to this screen only.',
   ctlTitle: 'Page 2: Training journey (for parents)', ctlOn: 'Include in the report (adds this page to PDF / print)',
   ctlShow: { count: 'Sessions', focus: 'What we trained', lifts: 'Strength progress', prs: 'Personal bests', links: 'Test gains vs training' },
   ctlNote: 'Note to parents', ctlSave: 'Save', ctlSaved: (n, a) => `Saved (${n} · ${a})`, ctlSaving: 'Saving…', ctlErr: 'Not saved, please try again',
@@ -594,10 +607,14 @@ function build(d) {
     return '';
   };
   const key = [], extra = [];
+  // 2026-12-19 報告顯示項目：教練取消勾選的測項整項不進報告（含一眼看懂、學院對照）；只影響呈現，不改原始成績
+  const HIDE = new Set(p1Of().hide), items = [];
+  const hid = (hk, name) => { if (!items.some(o => o.hk === hk)) items.push({ hk, name }); return HIDE.has(hk); };
   const KF = { s10: 'sprint10m', s20: 'sprint20m', cmj: 'cmjNoArm', broad: 'broadJump', ift: 'IFT30_15' };
   KEY.forEach(x => {
     x.pv = pv1(KF[x.k], x.v, x.low);
     if (x.v == null) return;
+    if (hid(KF[x.k], N[x.k][0])) return;
     if (x.n) { x.p = pr(x.n[0], x.n[1], x.v, x.low); x.tier = tierOf(x.p); key.push(x); }
     else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', ift: 'IFT30_15' }[x.k] || '', pv: x.pv });
   });
@@ -607,6 +624,7 @@ function build(d) {
   const addLR = (icon, name, L, R, unit, pid, fL, fR, low, cmpOK) => {
     const { l, r } = lr(L, R);
     if (l == null && r == null) return;
+    if (hid(fL, name)) return;
     const p = cmpOK === false ? '' : pvLR(fL, fR, l, r, low);
     if (l != null && r != null) {
       const lv = symLevel(asymPct(l, r));
@@ -616,7 +634,7 @@ function build(d) {
       extra.push({ icon, name, val: `${side} ${fmtN(l != null ? l : r)}`, unit: u(unit), note: t.notTested(l != null ? t.Right : t.Left), pid, pv: p });
     }
   };
-  const add1 = (icon, name, v, unit, pid, field, low, cmpOK) => { v = num(v); if (v != null) extra.push({ icon, name, val: fmtN(v), unit: u(unit), pid, pv: cmpOK === false ? '' : pv1(field, v, low) }); };
+  const add1 = (icon, name, v, unit, pid, field, low, cmpOK) => { v = num(v); if (v != null && !hid(field, name)) extra.push({ icon, name, val: fmtN(v), unit: u(unit), pid, pv: cmpOK === false ? '' : pv1(field, v, low) }); };
   add1('jump', N.cmjArm, rec.cmjHeight, 'cm', 'cmjHeight', 'cmjHeight', false);
   addLR('jump', N.lateral, rec.lateralJumpL, rec.lateralJumpR, 'cm', 'lateralAvg', 'lateralJumpL', 'lateralJumpR', false);
   add1('agi', N.spider, rec.spiderRun, 's', 'spiderRun', 'spiderRun', true);
@@ -630,7 +648,7 @@ function build(d) {
   add1('str', N.grip, rec.gripStrength, 'kg', 'gripStrength', 'gripStrength', false);
   add1('str', N.gripNd, rec.gripStrengthNd, 'kg', '', 'gripStrengthNd', false);
   add1('jump', N.hop, rec.hop10_5, 'none', '', 'hop10_5', false);
-  if (rec.pullUp) {
+  if (rec.pullUp && !hid('pullUp', N.pullUp)) {
     const samePU = P && P.pullUp && (!P.pullUpUnit || !rec.pullUpUnit || String(P.pullUpUnit) === String(rec.pullUpUnit));
     extra.push({ icon: 'str', name: N.pullUp, val: esc(rec.pullUp), unit: esc(rec.pullUpUnit || ''), pv: samePU ? pv(num(String(rec.pullUp).replace(/[^\d.]/g, '')), num(String(P.pullUp || '').replace(/[^\d.]/g, '')), false, esc(P.pullUp)) : '' });
   }
@@ -643,6 +661,8 @@ function build(d) {
   const limbLR = (name, L, R, lowerBetter, injFn, digits, unitTxt) => {
     const l = num(L), r = num(R);
     if (l == null || r == null) return;
+    const lhk = { [N.land]: 'singleLegLandL', [N.force]: 'singleLegLandForceL', [N.dj]: 'singleLegDJL', [N.lateral]: 'lateralJumpL' }[name];
+    if (lhk && hid(lhk, name)) return;
     const p = asymPct(l, r), lv = symLevel(p);
     const item = { name, lv, p };
     if (lv > 0) {
@@ -753,7 +773,7 @@ function build(d) {
   const sexLabel = sex === 'Male' ? t.male : t.female;
   const hand = t.hands[rec.dominantHand] || esc(rec.dominantHand || '—');
 
-  return { prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK, u, acad, notes };
+  return { items, prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK, u, acad, notes };
 }
 
 function render() {
@@ -783,7 +803,8 @@ function render() {
   const shown = acadMode ? b.acad.map(x => x.id) : [];
   const asideExtra = b.extra.filter(o => !o.pid || shown.indexOf(o.pid) < 0);
   const oRow = o => `<div class="o">${ic(o.icon, 'oi')}<span class="on">${o.name}</span><span class="ov">${o.val}<u>${o.unit}</u></span>${o.note || o.pv ? `<small>${o.note ? `<span class="nt">${o.note}</span>` : ''}${o.pv || ''}</small>` : ''}</div>`;
-  const notesHTML = b.notes.length ? `<div class="kn">${b.notes.map(x => `<span>${x}</span>`).join('')}</div>` : '';
+  const SEC = p1Of().sec;
+  const notesHTML = SEC.notes !== false && b.notes.length ? `<div class="kn">${b.notes.map(x => `<span>${x}</span>`).join('')}</div>` : '';
   const extraRows = b.extra.length ? b.extra.map(o => oRow(o)).join('') : `<p class="tn">${t.addNone}</p>`;
   const limbRows = b.limbs.length ? b.limbs.map(x => {
     if (x.mob) return `<div class="l"><div class="lt"><b>${x.name}</b><span class="st ${SYM_CLS[x.lv]}">${x.label}</span></div></div>`;
@@ -798,7 +819,7 @@ function render() {
   const coachName = String(rec.coach || '').trim();
   const nextTest = String(rec.nextTest || '').trim();
 
-  document.getElementById('out').innerHTML = `<div class="sheet"><section class="pg">
+  document.getElementById('out').innerHTML = `<div class="sheet">${p1Ctl(b)}<section class="pg">
 <header class="ban"><div class="court"></div><div class="ball"></div>
  <div class="brand"><b>${t.academy}</b><span>${t.dept}</span></div>
  <div class="tt"><h1>${t.title(b.season, b.year)}</h1><div class="sub">${t.sub}</div></div></header>
@@ -816,25 +837,59 @@ function render() {
    <div class="hero"><div class="av">${esc(b.ini)}</div><div class="hn"><b>${esc(b.name)}</b><span class="pill">${b.grpLabel} · ${b.sexLabel}</span></div>
     <div class="facts"><span>${t.age}<b>${b.ageY != null ? Math.floor(b.ageY) + ' ' + t.yrs : '—'}</b></span><span>${t.height}<b>${num(rec.height) ? num(rec.height) + ' cm' : '—'}</b></span>
      <span>${t.mass}<b>${num(rec.weight) ? num(rec.weight) + ' kg' : '—'}</b></span><span>${t.hand}<b>${b.hand}</b></span></div></div>
-   <div class="glance"><h2>${t.glance}</h2>
+   ${SEC.glance === false ? '' : `<div class="glance"><h2>${t.glance}</h2>
     <div class="g good">${IC.up}<div><b>${t.strengths}</b>${b.strengthsHTML}</div></div>
     <div class="g work">${IC.target}<div><b>${t.priority}</b>${b.priorityHTML}</div></div>
-    <div class="g care">${IC.shield}<div><b>${t.injury}</b>${esc(b.injuryHTML).replace(/&lt;(\/?sub)&gt;/g, '<$1>')}</div></div></div>
+    <div class="g care">${IC.shield}<div><b>${t.injury}</b>${esc(b.injuryHTML).replace(/&lt;(\/?sub)&gt;/g, '<$1>')}</div></div></div>`}
   </div>
   ${baseMode ? `<div class="card base"><h3>${IC.bar}${t.baseTitle}<small>${t.baseSub}</small></h3><div class="bgrid">${extraRows}</div>${notesHTML}</div>` : `<div class="card"><h3>${ic('run', 'h')}${t.keyTitle}<small>${acadMode ? t.acadSub : t.keySub}</small></h3>
    ${b.key.length || acadMode ? `<table><thead><tr><th>${t.thTest}</th><th>${t.thRes}</th><th>${acadMode ? t.acadThPos : t.thPos}</th><th>${t.thInt}</th></tr></thead><tbody>${acadMode ? acadRows : keyRows}</tbody></table>` : `<div class="empty-key">${t.keyNone}</div>`}${notesHTML}</div>`}
-  <div class="bot">
-   <div class="card lr"><h3>${IC.shield}${t.limbTitle}</h3>${limbRows}</div>
-   <div class="card coach"><h3>${IC.coach}${t.coachTitle}</h3>
+  ${SEC.limb === false && SEC.coach === false ? '' : `<div class="bot${SEC.limb === false || SEC.coach === false ? ' one' : ''}">
+   ${SEC.limb === false ? '' : `<div class="card lr"><h3>${IC.shield}${t.limbTitle}</h3>${limbRows}</div>`}
+   ${SEC.coach === false ? '' : `<div class="card coach"><h3>${IC.coach}${t.coachTitle}</h3>
     ${summary ? `<div class="q">“${esc(summary)}”${coachName ? `<span>${esc(t.coachBy(coachName))}</span>` : ''}</div>` : `<div class="q none">${t.coachNone}</div>`}
-    </div>
-  </div>
+    </div>`}
+  </div>`}
  </div>
 </div>
 <footer><div class="tl">${IC.cal}${t.schedule}</div><div class="ds">${t.thisTest} <b>${b.td ? t.dateFmt(b.td) : esc(rec.testDate)}</b><i></i>${t.nextTest} <b class="nx2">${nextTest ? esc(nextTest) : t.tbd}</b></div>
  <div class="src">${t.refs}</div></footer>
 </section>${trainingHTML(b)}</div>`;
   bindTrainingCtl();
+  bindP1Ctl();
+}
+
+// ───────── 第 1 頁：教練勾選要顯示的數據（2026-12-19；設定跟第 2 頁存在同一筆「18 報告附訓練」） ─────────
+const P1_SECS = ['glance', 'limb', 'coach', 'notes'];
+function p1Of() {
+  const x = (TRS && TRS.p1) || {};
+  return { hide: Array.isArray(x.hide) ? x.hide : [], sec: x.sec && typeof x.sec === 'object' ? x.sec : {} };
+}
+function p1Set(fn) { if (!TRS) TRS = {}; const x = p1Of(); fn(x); TRS.p1 = { hide: [...new Set(x.hide)], sec: x.sec }; render(); }
+function p1Ctl(b) {
+  const t = T[lang], x = p1Of(), hide = new Set(x.hide);
+  const canSave = !!(DATA && DATA.training);
+  const items = b.items.map(o => `<label><input type="checkbox" data-p1i="${esc(o.hk)}" ${hide.has(o.hk) ? '' : 'checked'}> ${o.name}</label>`).join('');
+  const secs = P1_SECS.map(k => `<label><input type="checkbox" data-p1s="${k}" ${x.sec[k] === false ? '' : 'checked'}> ${t.p1Sec[k]}</label>`).join('');
+  const nh = b.items.filter(o => hide.has(o.hk)).length;
+  return `<div class="ctl" id="p1Ctl"><b>${t.p1Title}${nh ? `<small class="p1n">　${t.p1Hidden(nh)}</small>` : ''}</b>
+    <div class="p1h">${t.p1Items}<span><a href="javascript:void 0" data-p1a="1">${t.p1All}</a>・<a href="javascript:void 0" data-p1a="0">${t.p1None}</a></span></div>
+    <div class="opts">${items}</div>
+    <div class="p1h">${t.p1Secs}</div><div class="opts">${secs}</div>
+    ${canSave ? `<div class="sv"><button type="button" id="p1Save">${t.ctlSave}</button><small id="p1Msg">${DATA.training.savedBy ? esc(t.ctlSaved(DATA.training.savedBy, DATA.training.savedAt)) : ''}</small></div>` : `<p class="hint">${t.p1Local}</p>`}
+    <p class="hint">${t.p1Hint}</p></div>`;
+}
+function bindP1Ctl() {
+  const box = document.getElementById('p1Ctl');
+  if (!box) return;
+  box.querySelectorAll('[data-p1i]').forEach(el => el.addEventListener('change', () => p1Set(x => {
+    x.hide = x.hide.filter(k => k !== el.dataset.p1i); if (!el.checked) x.hide.push(el.dataset.p1i); })));
+  box.querySelectorAll('[data-p1s]').forEach(el => el.addEventListener('change', () => p1Set(x => { x.sec[el.dataset.p1s] = el.checked; })));
+  box.querySelectorAll('[data-p1a]').forEach(el => el.addEventListener('click', () => p1Set(x => {
+    const all = [...box.querySelectorAll('[data-p1i]')].map(i => i.dataset.p1i);
+    x.hide = el.dataset.p1a === '1' ? x.hide.filter(k => all.indexOf(k) < 0) : x.hide.concat(all); })));
+  const sv = document.getElementById('p1Save');
+  if (sv) sv.addEventListener('click', () => saveTRS(sv, document.getElementById('p1Msg')));
 }
 
 // ───────── 第 2 頁：這段時間的訓練（2026-12-03） ─────────
@@ -888,17 +943,21 @@ function bindTrainingCtl() {
   box.querySelectorAll('[data-k]').forEach(el => el.addEventListener('change', () => { TRS.show = TRS.show || {}; TRS.show[el.dataset.k] = el.checked; render(); }));
   const ta = document.getElementById('trNote');
   ta.addEventListener('change', () => { TRS.note = ta.value; render(); });
-  document.getElementById('trSave').addEventListener('click', async () => {
+  document.getElementById('trSave').addEventListener('click', () => {
     TRS.note = ta.value;
-    const msg = document.getElementById('trMsg'), btn = document.getElementById('trSave');
-    btn.disabled = true; msg.textContent = t.ctlSaving;
-    try {
-      const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTrainingSave', token: TK, testId, settings: TRS }) })).json();
-      if (!r.success) throw new Error(r.error || 'x');
-      DATA.training.settings = r.settings; DATA.training.savedBy = r.savedBy; DATA.training.savedAt = r.savedAt; TRS = JSON.parse(JSON.stringify(r.settings));
-      render();
-    } catch (e) { msg.textContent = t.ctlErr; btn.disabled = false; }
+    saveTRS(document.getElementById('trSave'), document.getElementById('trMsg'));
   });
+}
+// 第 1 頁勾選＋第 2 頁設定共用同一筆存檔（2026-12-19 抽出來共用）
+async function saveTRS(btn, msg) {
+  const t = T[lang];
+  btn.disabled = true; msg.textContent = t.ctlSaving;
+  try {
+    const r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTrainingSave', token: TK, testId, settings: TRS }) })).json();
+    if (!r.success) throw new Error(r.error || 'x');
+    DATA.training.settings = r.settings; DATA.training.savedBy = r.savedBy; DATA.training.savedAt = r.savedAt; TRS = JSON.parse(JSON.stringify(r.settings));
+    render();
+  } catch (e) { msg.textContent = t.ctlErr; btn.disabled = false; }
 }
 
 // ───────── 事件 ─────────
