@@ -498,10 +498,31 @@ let TRS = null;   // 第 2 頁設定（教練在面板上改，按儲存才寫�
 
 function token() {
   const h = new URLSearchParams(location.hash.slice(1)).get('tk');
+  const ac = new URLSearchParams(location.hash.slice(1)).get('ac');   // 2026-12-20 極速化：App 帶來的帳號範圍（報告暫存依帳號分開；App 登出／換人／權限變更會整批清掉 yj_c_ 開頭的）
+  if (ac) { try { sessionStorage.setItem('yj_ac', ac); } catch (e) {} }
   if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
   try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
 }
 const TK = token();
+// 2026-12-20 極速化：看過的報告存在這台（只限從 App 打開、依帳號分開），再開先顯示、背景更新。
+// 只有 App 帶了帳號範圍才存；網頁直接登入（可能是共用電腦）不存。最多留 30 份、7 天。
+const RC = (function () {
+  let ac = ''; try { ac = sessionStorage.getItem('yj_ac') || ''; } catch (e) {}
+  if (!ac || !TK) return null;
+  const pre = 'yj_c_' + ac + '#rep|';
+  const k = pre + String(API).slice(-16) + '|' + (roundId ? 'r:' + roundId + ':' + roundPid : testId);
+  return {
+    get() { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && Date.now() - v.at < 7 * 864e5 ? v.d : null; } catch (e) { return null; } },
+    put(d) {
+      try {
+        localStorage.setItem(k, JSON.stringify({ at: Date.now(), d }));
+        const ks = []; for (let i = 0; i < localStorage.length; i++) { const x = localStorage.key(i); if (x && x.startsWith(pre)) ks.push(x); }
+        if (ks.length > 30) ks.map(x => { let at = 0; try { at = JSON.parse(localStorage.getItem(x)).at; } catch (e) {} return [at, x]; }).sort((p, q) => p[0] - q[0]).slice(0, ks.length - 30).forEach(p => localStorage.removeItem(p[1]));
+      } catch (e) { /* 存不下就算了 */ }
+    },
+    drop() { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+})();
 
 function applyChrome() {
   const t = T[lang];
@@ -539,17 +560,19 @@ async function load() {
   applyChrome();
   if (!testId && !(roundId && roundPid)) return showState('notFound');
   if (!TK) return showLogin();
-  document.getElementById('out').innerHTML = `<div class="state"><div class="spin"></div>${T[lang].loading}<small>${T[lang].loadingHint}</small></div>`;
+  const cached = RC && RC.get();
+  if (cached) { DATA = cached; if (cached.training) TRS = JSON.parse(JSON.stringify(cached.training.settings || {})); render(); }   // 看過的：先顯示上次的
+  else document.getElementById('out').innerHTML = `<div class="state"><div class="spin"></div>${T[lang].loading}<small>${T[lang].loadingHint}</small></div>`;
   let d = null;
   for (let attempt = 0; attempt < 2 && !d; attempt++) {
     try {
       const r = roundId ? await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'loadRound', token: TK, roundId, pid: roundPid }) })
         : await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId, token: TK }));
       d = await r.json();
-    } catch (e) { if (attempt) return showState('netErr', true); await new Promise(r => setTimeout(r, 800)); }
+    } catch (e) { if (attempt) return cached ? null : showState('netErr', true); await new Promise(r => setTimeout(r, 800)); }   // 沒網路：有上次的就留著
   }
-  if (d.needLogin) return showLogin();
-  if (d.error || !d.rec) return showState(d.error ? d.error : 'notFound');
+  if (d.needLogin) { if (RC) RC.drop(); return showLogin(); }
+  if (d.error || !d.rec) { if (RC) RC.drop(); return showState(d.error ? d.error : 'notFound'); }   // 沒權限／被刪：上次的也不再顯示
   // 2026-12-03：抓同一位球員「上一次」的檢測，報告每項旁邊寫上次成績＋進步多少（抓不到就照舊）
   const trP = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTraining', token: TK, testId: d.testId || testId }) })
     .then(r => r.json()).then(x => (x && x.window ? x : null)).catch(() => null);   // 2026-12-03 第 2 頁（後台還沒裝就沒有）
@@ -562,6 +585,8 @@ async function load() {
     }
   } catch (e) { /* 沒有上一次就不比 */ }
   d.training = await trP;
+  if (RC) RC.put(d);
+  if (cached && JSON.stringify(cached) === JSON.stringify(d)) return;   // 跟上次一樣：畫面不用動
   if (d.training) TRS = JSON.parse(JSON.stringify(d.training.settings || {}));
   DATA = d;
   render();
