@@ -10,7 +10,7 @@
   團體分站輸入（v2，2026-11-22）
   一站一項（最多 3 項），名單一人一列往下填；每格自動存到「現場暫存」，斷網先存在手機。
   全部測完到「完成」分頁，把每個人當天的成績合成一筆正式紀錄（後台 StationAPI.gs）。
-  憑證：網頁端沿用 localStorage yj_token；App 開啟時用 #tk=… 帶入。
+  憑證：跟 App 同一份登入（yj-auth.js，2026-12-22 起網址不帶憑證）。
 -->
 <style>
 :root{--g:#163E30;--g2:#1f5a3f;--lime:#D8EF5F;--bg:#F5F3EE;--card:#fff;--ink:#13261e;--mut:#5b6e64;--line:#e2e9e2;--warn:#b45309;--bad:#c62828;--ok:#188052}
@@ -137,22 +137,13 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}d
 <div class="toast" id="toast"></div>
 
 <script src="station-py.js?v=20261214a" async></script>
+<script src="yj-auth.js"></script>
 <script>
 window.addEventListener('yjpy-ready', () => { try { window.onyjpy && window.onyjpy(); } catch (e) {} });
 'use strict';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
-const API = (function () {
-  const q = new URLSearchParams(location.search).get('api');
-  if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
-  // 在本機（localhost）測試時預設接測試副本，正式網站不受影響
-  const DEF = DEFAULT_API;
-  try { return sessionStorage.getItem('yj_api') || DEF; } catch (e) { return DEF; }
-})();
-const TK = (function () {
-  const h = new URLSearchParams(location.hash.slice(1)).get('tk');
-  if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
-  try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
-})();
+const API = YJA.api;   // 2026-12-22 資安 P0：後台由網域決定（yj-auth.js），網址參數不再有作用
+const TK = YJA.token();   // 2026-12-22 資安 P0：跟 App 同一份登入（網址不帶憑證）
 const FROM_APP = /[?&]app=1/.test(location.search);
 if (FROM_APP) document.getElementById('back').addEventListener('click', e => { e.preventDefault(); history.length > 1 ? history.back() : null; });
 // 2026-11-25 App 新橫幅會把這頁放在框裡，返回交給橫幅，這裡的小箭頭藏起來
@@ -222,8 +213,13 @@ const S = {
 };
 if (S.stations.length) S.setupOpen = false;
 const key = (pid, f) => pid + '|' + f;
-const qKey = () => 'yj_station_q_' + S.date;
-let queue = LS(qKey()) || {};          // 還沒上傳的格子 { 'pid|field': value }
+const qKey = () => 'yj_station_q_' + (YJA.acct() || '-') + '_' + S.date;   // 2026-12-22 資安：未上傳的格子依帳號分開（換人登入不會用別人的身分送出）
+let queue = LS(qKey()) || {};
+(function adoptOldQ() {   // 2026-12-22：舊版沒分帳號的未上傳格子 → 問現在登入的人要不要接手（不會自動送出別人的）
+  const old = LS('yj_station_q_' + S.date); const n = old ? Object.keys(old).length : 0;
+  if (!n || !TK) return;
+  if (confirm('這台平板有舊版留下、還沒上傳的 ' + n + ' 格成績（' + S.date + '）。\n是你剛剛輸入的嗎？\n\n按「確定」＝由你的帳號上傳；按「取消」＝先保留，不上傳。')) { Object.assign(queue, old); LS(qKey(), queue); try { localStorage.removeItem('yj_station_q_' + S.date); } catch (e) {} }
+})();          // 還沒上傳的格子 { 'pid|field': value }
 
 function savePref() { LS(PREF_K(S.date), { stations: S.stations, group: S.group, mb: S.mb }); LS('yj_station_pref', { date: S.date, stations: S.stations, group: S.group, mb: S.mb }); }
 function toast(msg, ms) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms || 2200); }
@@ -234,9 +230,8 @@ async function api(params, post) {
   const opt = post
     ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: TK }, params)) }
     : undefined;
-  const url = post ? API : API + '?' + new URLSearchParams(Object.assign({ token: TK }, params));
-  const r = await fetch(url, opt);
-  const d = await r.json();
+  // 2026-12-22 資安 P0：讀取也用 POST（憑證不放網址）
+  const d = post ? await (await fetch(API, opt)).json() : await YJA.get(Object.assign({}, params));
   if (d && d.needLogin) { gate('登入已過期，請重新登入。'); throw new Error('needLogin'); }
   if (d && d.error) throw new Error(d.error);
   return d;
@@ -253,9 +248,9 @@ function gate(msg) {
     const b = document.getElementById('lb'), e = document.getElementById('le');
     b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
     try {
-      const r = await (await fetch(API + '?' + new URLSearchParams({ action: 'login', user: document.getElementById('lu').value.trim(), pass: document.getElementById('lp').value }))).json();
+      const r = await YJA.login(document.getElementById('lu').value.trim(), document.getElementById('lp').value);
       if (!r.token) throw new Error(r.error || '登入失敗');
-      try { localStorage.setItem('yj_token', r.token); localStorage.setItem('yj_user', r.name || ''); sessionStorage.removeItem('yj_tk'); } catch (x) {}
+      /* 2026-12-22：YJA.login 已存好（跟 App 同一份） */
       location.reload();
     } catch (x) { e.textContent = x.message; b.disabled = false; b.textContent = '登入'; }
   };

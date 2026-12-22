@@ -298,9 +298,8 @@ function toast(m, ms) { const t = $('#toast'); t.textContent = m; t.classList.ad
 async function api(action, params) {
   const tk = (st.me && st.me.token) || '';
   const body = JSON.stringify(Object.assign({ action, token: tk }, params || {}));
-  const r = (!IS_DEV && action === 'login')
-    ? await fetch(API + '?' + new URLSearchParams({ action: 'login', user: params.user, pass: params.pass || '' }))
-    : await fetch(API, IS_DEV ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body } : { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+  // 2026-12-22 資安 P0：登入也用 POST（密碼不出現在網址）
+  const r = await fetch(API, IS_DEV ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body } : { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
   const d = await r.json();
   if (d.needLogin) { logout(); throw new Error('needLogin'); }
   if (d.error) throw new Error(d.error);

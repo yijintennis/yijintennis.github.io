@@ -11,7 +11,7 @@
   隊長猜拳決定順序、輪流選人：選手點自己的名字，再點隊長的框，就進那一隊。
   每一步馬上存在這台平板（localStorage），同時背景送到後台分頁「冬訓分組」（只往下加紀錄，不改 01 球員總表）。
   隊長、隊數、隊名都在開場設定，程式裡沒有寫死任何人；網址可帶 ?caps=007,053 預先選好隊長。
-  憑證：跟 station.html 一樣（App 開啟用 #tk=…，網頁端用 localStorage yj_token）。
+  憑證：跟 App 同一份登入（yj-auth.js，2026-12-22 起網址不帶憑證）。
 -->
 <style>
 :root{--g:#153E30;--g2:#1f5a3f;--lime:#D5F34B;--bg:#EEF2EC;--ink:#10241b;--mut:#5b6e64;--line:#dbe3db;--bad:#c62828;--ok:#188052}
@@ -213,19 +213,12 @@ body.dragging .team{outline:3px dashed color-mix(in srgb,var(--c) 70%,#fff);outl
 <div id="printArea"></div>
 <div id="modal"></div>
 
+<script src="yj-auth.js"></script>
 <script>
 'use strict';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
-const API = (function () {
-  const q = new URLSearchParams(location.search).get('api');
-  if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
-  try { return sessionStorage.getItem('yj_api') || DEFAULT_API; } catch (e) { return DEFAULT_API; }
-})();
-let TK = (function () {
-  const h = new URLSearchParams(location.hash.slice(1)).get('tk');
-  if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
-  try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
-})();
+const API = YJA.api;   // 2026-12-22 資安 P0：後台由網域決定（yj-auth.js），網址參數不再有作用
+let TK = YJA.token();   // 2026-12-22 資安 P0：跟 App 同一份登入（網址不帶憑證）
 const FROM_APP = /[?&]app=1/.test(location.search);
 try { if (window.self !== window.top) document.getElementById('back').style.display = 'none'; } catch (e) {}
 if (FROM_APP) document.getElementById('back').addEventListener('click', e => { e.preventDefault(); if (history.length > 1) history.back(); });
@@ -248,7 +241,7 @@ const NOT_TEAM = { '大隊': 1, '小隊': 1, '私課': 1 };
 const npid = x => String(x == null ? '' : x).trim().replace(/^0+(?=\d)/, '');   // 007 和 7 當成同一個
 const resolve = ids => ids.map(x => (roster.find(p => npid(p.id) === npid(x)) || {}).id || x);   // 預設名單的編號 → 總表裡實際的編號
 const hsh = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const NS = 'yj_draft|' + hsh(API) + '|';   // 正式／測試後台分開存
+const NS = 'yj_c_' + (YJA.acct() || '-') + '#draft|' + hsh(API) + '|';   // 2026-12-22 資安：依帳號分開；App 登出／換人時一起清（yj_c_ 開頭）   // 正式／測試後台分開存
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(NS + k) || 'null'); localStorage.setItem(NS + k, JSON.stringify(v)); return true; } catch (e) { return v === undefined ? null : false; } };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowTPE = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
@@ -286,10 +279,10 @@ function loginBox(msg) {
     ev.preventDefault();
     const b = $('lb'), e = $('le'); b.disabled = true; b.textContent = '登入中…'; e.textContent = '';
     try {
-      const r = await (await fetch(API + '?' + new URLSearchParams({ action: 'login', user: $('lu').value.trim(), pass: $('lp').value }))).json();
+      const r = await YJA.login($('lu').value.trim(), $('lp').value);
       if (!r.token) throw new Error(r.error || '登入失敗');
       TK = r.token;
-      try { localStorage.setItem('yj_token', r.token); localStorage.setItem('yj_user', r.name || ''); sessionStorage.removeItem('yj_tk'); } catch (x) {}
+      /* 2026-12-22：YJA.login 已存好（跟 App 同一份） */
       closeModal(); boot();
     } catch (x) { e.textContent = x.message; b.disabled = false; b.textContent = '登入'; }
   };

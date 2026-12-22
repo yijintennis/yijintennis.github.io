@@ -9,7 +9,7 @@
   奕晉體能檢測｜個人報告（v2，2026-11-22）
   版型＝Adam 的 個人報告_家長版/indiv_en.py（Luke_20261013.pdf），改成讀後台資料自動產生。
   網址：report.html?id=T0077&lang=en|zh-Hant|zh-Hans
-  憑證：網頁端沿用 localStorage yj_token；App 開啟時用 #tk=… 帶入（不會送到伺服器）。
+  憑證：跟 App 同一份登入（yj-auth.js，2026-12-22 起網址不帶憑證）。
   國際常模：團測讀圖_2026-10/_intl_gen/norms_v2.json（DTB 2014／Dobos 2021／Hernández-Davó 2020），
   年齡對應同 Adam：未滿 14＝U14、未滿 16＝U16、其餘＝U18；未滿 12 歲與 20 歲以上不比國際常模。
 -->
@@ -216,18 +216,12 @@ body.mob .ln{width:auto;flex:1}body.mob .lb{display:none}
 </div>
 <div id="out"><div class="state"><div class="spin"></div><span data-t="loading"></span><small data-t="loadingHint"></small></div></div>
 
+<script src="yj-auth.js"></script>
 <script>
 'use strict';
 // ───────── 設定 ─────────
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
-const API = (function () {
-  // 測試環境可用 ?api= 指到副本試算表的 /exec（只接受 Apps Script 網址）
-  const q = new URLSearchParams(location.search).get('api');
-  if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
-  // 在本機（localhost）測試時預設接測試副本，正式網站不受影響
-  const DEF = DEFAULT_API;
-  try { return sessionStorage.getItem('yj_api') || DEF; } catch (e) { return DEF; }
-})();
+const API = YJA.api;   // 2026-12-22 資安 P0：後台由網域決定（yj-auth.js），網址參數不再有作用
 
 // 國際常模（norms_v2.json；[平均, 標準差]）
 const NORMS = {
@@ -496,18 +490,11 @@ let lang = (function () {
 let DATA = null;
 let TRS = null;   // 第 2 頁設定（教練在面板上改，按儲存才寫回後台）
 
-function token() {
-  const h = new URLSearchParams(location.hash.slice(1)).get('tk');
-  const ac = new URLSearchParams(location.hash.slice(1)).get('ac');   // 2026-12-20 極速化：App 帶來的帳號範圍（報告暫存依帳號分開；App 登出／換人／權限變更會整批清掉 yj_c_ 開頭的）
-  if (ac) { try { sessionStorage.setItem('yj_ac', ac); } catch (e) {} }
-  if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
-  try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
-}
-const TK = token();
+const TK = YJA.token();   // 2026-12-22 資安 P0：跟 App 同一份登入（網址不帶憑證、不帶帳號）
 // 2026-12-20 極速化：看過的報告存在這台（只限從 App 打開、依帳號分開），再開先顯示、背景更新。
 // 只有 App 帶了帳號範圍才存；網頁直接登入（可能是共用電腦）不存。最多留 30 份、7 天。
 const RC = (function () {
-  let ac = ''; try { ac = sessionStorage.getItem('yj_ac') || ''; } catch (e) {}
+  const ac = YJA.acct();
   if (!ac || !TK) return null;
   const pre = 'yj_c_' + ac + '#rep|';
   const k = pre + String(API).slice(-16) + '|' + (roundId ? 'r:' + roundId + ':' + roundPid : testId);
@@ -548,9 +535,9 @@ function showLogin() {
     ev.preventDefault();
     const b = document.getElementById('lb'); b.disabled = true;
     try {
-      const r = await (await fetch(API + '?' + new URLSearchParams({ action: 'login', user: document.getElementById('lu').value.trim(), pass: document.getElementById('lp').value }))).json();
+      const r = await YJA.login(document.getElementById('lu').value.trim(), document.getElementById('lp').value);
       if (!r.token) throw new Error(r.error || 'Login failed');
-      try { localStorage.setItem('yj_token', r.token); localStorage.setItem('yj_user', r.name || ''); sessionStorage.removeItem('yj_tk'); } catch (x) {}
+      /* 2026-12-22：YJA.login 已存好（跟 App 同一份） */
       location.reload();
     } catch (x) { document.getElementById('le').textContent = x.message; b.disabled = false; }
   };
@@ -567,8 +554,8 @@ async function load() {
   for (let attempt = 0; attempt < 2 && !d; attempt++) {
     try {
       const r = roundId ? await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'loadRound', token: TK, roundId, pid: roundPid }) })
-        : await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId, token: TK }));
-      d = await r.json();
+        : null;
+      d = r ? await r.json() : await YJA.get({ action: 'loadRecord', testId });
     } catch (e) { if (attempt) return cached ? null : showState('netErr', true); await new Promise(r => setTimeout(r, 800)); }   // 沒網路：有上次的就留著
   }
   if (d.needLogin) { if (RC) RC.drop(); return showLogin(); }
@@ -580,7 +567,7 @@ async function load() {
     const cur = String((d.round && d.round.from) || d.rec.testDate || '');   // 跨日：上次＝這一輪開始之前，不拿同一輪前一天
     const prev = (d.history || []).filter(h => h.testDate && h.testDate < cur).sort((a, b) => a.testDate < b.testDate ? 1 : -1)[0];
     if (prev) {
-      const pr2 = await (await fetch(API + '?' + new URLSearchParams({ action: 'loadRecord', testId: prev.testId, token: TK }))).json();
+      const pr2 = await YJA.get({ action: 'loadRecord', testId: prev.testId });
       if (pr2 && pr2.rec) d.prevRec = pr2.rec;
     }
   } catch (e) { /* 沒有上一次就不比 */ }

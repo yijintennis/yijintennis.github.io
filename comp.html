@@ -9,7 +9,7 @@
 <!--
   冬訓競賽記分（2026-12-19，施工單「冬訓競賽升級」第一批）
   分組確認 → 用這份名單開賽 → 手機場邊記分（先存這台、背景同步）→ 主責查缺項／處理衝突 → 後台重算、鎖定 → 投影看榜。
-  後台：競賽記分.gs（wc 開頭的 action）。憑證跟 draft.html、station.html 一樣（App 開啟帶 #tk=…，網頁端用 localStorage yj_token）。
+  後台：競賽記分.gs（wc 開頭的 action）。憑證跟 App 同一份（yj-auth.js）。
   這台的待傳成績按「後台＋帳號」分開存：換帳號登入看不到、也送不出別人的草稿。
 -->
 <style>
@@ -157,20 +157,13 @@ summary{cursor:pointer;font-weight:750;padding:10px 0;color:#165039}
 <div id="pad" class="pad" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="modal"></div>
+<script src="yj-auth.js"></script>
 <script>
 'use strict';
 const T0 = performance.now();
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
-const API = (function () {
-  const q = new URLSearchParams(location.search).get('api');
-  if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
-  try { return sessionStorage.getItem('yj_api') || DEFAULT_API; } catch (e) { return DEFAULT_API; }
-})();
-let TK = (function () {
-  const h = new URLSearchParams(location.hash.slice(1)).get('tk');
-  if (h) { try { sessionStorage.setItem('yj_tk', h); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); return h; }
-  try { return sessionStorage.getItem('yj_tk') || localStorage.getItem('yj_token') || ''; } catch (e) { return ''; }
-})();
+const API = YJA.api;   // 2026-12-22 資安 P0：後台由網域決定（yj-auth.js），網址參數不再有作用
+let TK = YJA.token();   // 2026-12-22 資安 P0：跟 App 同一份登入（網址不帶憑證）
 const QS = new URLSearchParams(location.search);
 const FROM_APP = QS.get('app') === '1';
 const $ = id => document.getElementById(id);
@@ -223,9 +216,9 @@ function loginBox(msg) {
   $('lf').onsubmit = async ev => {
     ev.preventDefault(); const b = $('lb'); b.disabled = true; b.textContent = '登入中…';
     try {
-      const r = await api({ action: 'login', user: $('lu').value.trim(), pass: $('lp').value });
+      const r = await YJA.login($('lu').value.trim(), $('lp').value);
       if (!r.token) throw new Error(r.error || '登入失敗');
-      TK = r.token; try { localStorage.setItem('yj_token', r.token); localStorage.setItem('yj_user', r.name || ''); sessionStorage.removeItem('yj_tk'); } catch (x) {}
+      TK = r.token; /* 2026-12-22：YJA.login 已存好（跟 App 同一份） */
       ME = ''; closeModal(); boot();
     } catch (x) { $('le').textContent = x.message; b.disabled = false; b.textContent = '登入'; }
   };

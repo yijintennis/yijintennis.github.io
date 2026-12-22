@@ -2581,16 +2581,11 @@
     </p>
   </main>
 
-  <script>
+  <script src="yj-auth.js"></script>
+<script>
     // ===== 設定：部署 Apps Script 後，把 URL 貼在這裡 =====
     // v2（2026-11-22）：測試環境可用 ?api= 指到測試副本的 /exec（只接受 Apps Script 網址），分站頁與新版報告會沿用
-    const SCRIPT_URL = (function () {
-      const PROD = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
-      const q = new URLSearchParams(location.search).get('api');
-      if (q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)) { try { sessionStorage.setItem('yj_api', q); } catch (e) {} return q; }
-      const DEF = PROD;   // 預設接正式後台；測試時網址加 ?api=測試副本的 /exec
-      try { return sessionStorage.getItem('yj_api') || DEF; } catch (e) { return DEF; }
-    })();
+    const SCRIPT_URL = YJA.api;   // 2026-12-22 資安 P0：後台由網域決定（yj-auth.js），?api= 不再有作用
 
     // ===== 連線：自動重試＋失敗紀錄（2026-09-14）=====
     // 實測：Apps Script「執行作業」顯示每次都 2–8 秒跑完，瀏覽器卻偶爾等 30–130 秒後收到 404。
@@ -2634,10 +2629,8 @@
     async function callApi(op, params, policy, onRetry) {
       const p = policy || NET_READ;
       const isPost = !!(params && params.post);
-      const url  = isPost ? SCRIPT_URL : `${SCRIPT_URL}?${new URLSearchParams(params)}`;
-      const init = isPost
-        ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(params.post) }
-        : undefined;
+      const url  = SCRIPT_URL;   // 2026-12-22 資安 P0：全部用 POST，憑證放內容、不放網址
+      const init = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isPost ? params.post : params) };
       const t0 = Date.now();
       const kinds = [];
       let lastErr = null;
@@ -2678,8 +2671,7 @@
       let tz = '';
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
       q.forEach(ev => {
-        const params = new URLSearchParams({ action: 'logClientEvent', token: sessionToken, tz, ...ev });
-        fetch(`${SCRIPT_URL}?${params}`).catch(() => {});   // 寫紀錄本身失敗就算了：不重試、不再記
+        fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logClientEvent', token: sessionToken, tz, ...ev }) }).catch(() => {});   // 寫紀錄本身失敗就算了：不重試、不再記
       });
     }
 
@@ -2771,8 +2763,8 @@
 
     // 登入憑證：登入成功後由後台簽發，存 localStorage（預設 14 天）。
     // 舊版把共用密碼寫死在這裡，等於沒有保護 —— 2026-08-15 改為一人一組帳號。
-    let sessionToken = localStorage.getItem('yj_token') || '';
-    let sessionUser  = localStorage.getItem('yj_user')  || '';
+    let sessionToken = YJA.token();   // 2026-12-22 資安 P0：跟 App 同一份登入
+    let sessionUser  = (function () { try { const v = JSON.parse(localStorage.getItem('yj_coach_name') || 'null'); return v && v.data || ''; } catch (e) { return ''; } })();
     let photoDataUrl    = '';
     let mobilityPhotoData = [];   // 活動度照片：[{name, dataUrl}]，送出時隨 POST 上傳到 Drive
     let currentScores   = null;
@@ -4367,8 +4359,7 @@
     /** 顯示登入畫面，並清掉失效的憑證 */
     function showLogin(msg) {
       sessionToken = ''; sessionUser = '';
-      localStorage.removeItem('yj_token');
-      localStorage.removeItem('yj_user');
+      YJA.logout();
       document.body.classList.add('locked');
       $('loginOverlay').style.display = 'flex';
       $('passwordError').textContent = msg || '';
@@ -4393,13 +4384,11 @@
       btn.disabled = true; btn.textContent = '登入中…';
       $('passwordError').textContent = '';
       try {
-        const result = await callApi('login', { action: 'login', user, pass }, NET_READ,
-          (i, n) => { btn.textContent = `重試中（${i}/${n}）…`; });
+        const result = await YJA.login(user, pass);   // 2026-12-22 資安 P0：POST 登入、存成跟 App 同一份
         if (result.error) { $('passwordError').textContent = result.error; return; }
         sessionToken = result.token;
         sessionUser  = result.name || result.user;
-        localStorage.setItem('yj_token', sessionToken);
-        localStorage.setItem('yj_user', sessionUser);
+        /* 2026-12-22：YJA.login 已存好 */
         showApp();
         init();                    // 憑證到手才載入球員名單等資料
       } catch (e) {
@@ -4414,9 +4403,7 @@
       $(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
     $('logoutBtn').addEventListener('click', () => {
       if (!confirm('確定要登出嗎？未儲存的輸入會消失，下次要重新輸入帳號密碼。')) return;
-      localStorage.removeItem('yj_token');
-      localStorage.removeItem('yj_user');
-      location.reload();          // 整頁重載，確保不留任何前一位教練的殘留狀態
+      YJA.logout().then(() => location.reload());          // 整頁重載，確保不留任何前一位教練的殘留狀態
     });
 
     // 後台回 needLogin（憑證過期、或帳號被停用）→ 立刻退回登入畫面

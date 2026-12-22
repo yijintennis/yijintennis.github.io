@@ -107,9 +107,11 @@
 (function () {
   'use strict';
   var DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
-  var API = (function () {
-    var q = new URLSearchParams(location.search).get('api');   // 測試用：只接受 Apps Script 網址
-    return q && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q) ? q : DEFAULT_API;
+  var API = (function () {   // 2026-12-22 資安 P0：後台由網域決定，?api= 不再有作用（本機測試讀 App 寫的設定）
+    var h = location.hostname, local = h === '127.0.0.1' || h === 'localhost';
+    if (!local) return DEFAULT_API;
+    var e = ''; try { e = localStorage.getItem('yj_env_api') || ''; } catch (x) { e = ''; }
+    return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(e) ? e : '';
   })();
   var K = (new URLSearchParams(location.search).get('k') || '').trim();
   var $ = function (id) { return document.getElementById(id); };
