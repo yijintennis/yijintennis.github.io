@@ -1,0 +1,186 @@
+/* 奕晉｜國際網球體能常模＋分級（個人報告 report.html 與團體報告 team-report.html 共用，只維護這一份）
+ * 版本 2026-12-22-v4（每筆常模自己帶適用年齡／性別／競技程度／測法；測法未確認的不評分）（來源核對：group_report_20261222/intl_norms_registry.json＋intl_norms_核對報告.md）
+ *
+ * 規則
+ *  ・只收「網球選手」研究；一般青少年常模不准當網球常模。
+ *  ・能不能比，看「這筆研究資料」適用的年齡、性別、競技程度、測法（AGE／N／PROTO），程式裡沒有寫死任何年齡上限。
+ *    目前收的研究都是青少年（12～未滿 18 歲），所以 18 歲以上自然是「無對照」；找到成人網球選手研究時，在 AGE 加一段、在 N 補數字即可。
+ *  ・測法還沒跟教練確認的項目（PROTO.ok=false）：保留原始成績，但不評顏色，顯示「測法待確認」。教練確認後把 ok 改成 true。
+ *  ・有實際百分位表（DTB 男 U14）就直接內插；其他用平均±SD 換算＝估算（est:true，畫面要標「估算」）。
+ *  ・時間類越小越好（low:true）。
+ *  ・四色：≥75 領先（深綠）／50–74 中上（淺綠）／25–49 中間（黃）／<25 加油區（橘）；沒有適用常模＝灰「無對照」。
+ *  ・顏色代表與適用國際研究參考族群比較的大約位置，不代表世界排名，也不是合格或不合格的判定。
+ */
+(function (root) {
+  'use strict';
+  var VERSION = '2026-12-22-v4';
+
+  var SRC = {
+    DTB2014: { title: "Fitness testing of tennis players: How valuable is it?", doi: "10.1136/bjsports-2013-093152", level: "DTB national/regional squad junior players (exact selection criteria not stated in this paper)", short: 'Fernandez-Fernandez et al. 2014', cite: 'Fernandez-Fernandez J, Ulbricht A, Ferrauti A. Fitness testing of tennis players: How valuable is it? Br J Sports Med. 2014;48(Suppl 1):i22–i31. doi:10.1136/bjsports-2013-093152',
+      who: { 'zh-Hant': '德國網協（DTB）青少年選手', 'zh-Hans': '德国网协（DTB）青少年选手', en: 'German Tennis Federation (DTB) junior squad players' } },
+    DOBOS2021: { title: "Neuromuscular Fitness Is Associated with Success in Sport for Elite Female, but Not Male Tennis Players", doi: "10.3390/ijerph18126512", level: "elite national (Hungary top 40 per age group)", short: 'Dobos et al. 2021', cite: 'Dobos K, Novak D, Barbaros P. Neuromuscular fitness is associated with success in sport for elite female, but not male tennis players. Int J Environ Res Public Health. 2021;18(12):6512. doi:10.3390/ijerph18126512',
+      who: { 'zh-Hant': '匈牙利菁英青少年網球選手（全國排名前 40）', 'zh-Hans': '匈牙利精英青少年网球选手（全国排名前 40）', en: 'Hungarian elite junior tennis players (national top-40)' } },
+    HD2020: { title: "Does the length used in the 30-15 International Fitness Test (40- vs 28-m) influence the maximal running speed achieved by under-18 players from different sports?", doi: "10.21134/eurjhm.2020.45.08 (as printed on PDF; doi.org resolves 10.21134/eurjhm.2020.45.8)", level: "regional", short: 'Hernández-Davó 2020', cite: 'Hernández-Davó JL. Does the length used in the 30-15 International Fitness Test (40- vs 28-m) influence the maximal running speed achieved by under-18 players from different sports? Eur J Hum Mov. 2020;45. doi:10.21134/eurjhm.2020.45.8',
+      who: { 'zh-Hant': '西班牙 U18 男子網球選手（地區級，n=12）', 'zh-Hans': '西班牙 U18 男子网球选手（地区级，n=12）', en: 'Spanish U18 male regional tennis players (n=12)' } }
+  };
+
+  // [平均, 標準差, n]；pct＝原文百分位表（原始數值由小到大的 P10…P90）
+  var N = {
+    sprint10m: { src: 'DTB2014', proto: 'sprintStart', low: true, unit: 's', M: { U14: [1.96, .11, 229], U16: [1.85, .11, 137], U18: [1.77, .11, 77] }, F: { U14: [1.98, .08, 149], U16: [1.96, .15, 73], U18: [1.96, .09, 37] },
+      pct: { M: { U14: [1.85, 1.89, 1.93, 1.94, 1.97, 1.99, 2.01, 2.04, 2.09] } } },
+    sprint20m: { src: 'DTB2014', proto: 'sprintStart', low: true, unit: 's', M: { U14: [3.47, .16, 229], U16: [3.25, .17, 137], U18: [3.09, .12, 77] }, F: { U14: [3.50, .14, 149], U16: [3.41, .14, 73], U18: [3.38, .19, 37] },
+      pct: { M: { U14: [3.25, 3.34, 3.39, 3.42, 3.47, 3.51, 3.56, 3.60, 3.68] } } },
+    cmjNoArm: { src: 'DTB2014', proto: 'cmjMetric', low: false, unit: 'cm', caution: true, M: { U14: [31.0, 4.2, 229], U16: [36.5, 4.4, 137], U18: [39.9, 4.1, 77] }, F: { U14: [29.8, 3.8, 149], U16: [31.1, 3.6, 73], U18: [31.1, 3.9, 37] },
+      pct: { M: { U14: [26.2, 27.3, 28.5, 29.7, 30.6, 32.0, 33.2, 34.6, 36.4] } } },
+    broadJump: { src: 'DOBOS2021', proto: 'broadJump', low: false, unit: 'cm', M: { U14: [182, 16, 40], U18: [223, 23, 40] }, F: { U14: [169, 19, 40], U18: [185, 16, 40] } },
+    // 30-15 IFT：28 m 版本（網球場地版）；只對照 16 歲以上男生（原文受試者 16.8±0.8 歲）
+    IFT30_15: { src: 'HD2020', proto: 'iftLength', low: false, unit: 'km/h', minAge: 16, M: { U18: [20.8, 1.87, 12] } }
+  };
+
+  // 年齡段：研究原文多半只寫 U14／U16／U18，學院以下面的實際年齡對應（[含, 不含]）。以後有成人研究就加一段，例如 ADULT: [18, 40]
+  var AGE = { U14: [12, 14], U16: [14, 16], U18: [16, 18] };
+  // 測法確認狀態（教練確認表第幾題）。ok=false＝還沒確認 → 不評顏色
+  var PROTO = {
+    sprintStart: { ok: false, q: 1, zh: '衝刺起跑方式待教練確認', hans: '冲刺起跑方式待教练确认', en: 'Sprint start method to be confirmed' },
+    cmjMetric:   { ok: false, q: 2, zh: '反向跳使用的 VALD 指標待教練確認', hans: '反向跳使用的 VALD 指标待教练确认', en: 'VALD CMJ metric to be confirmed' },
+    iftLength:   { ok: false, q: 3, zh: '30-15 場地長度（28 m／40 m）待教練確認', hans: '30-15 场地长度（28 m／40 m）待教练确认', en: '30-15 IFT shuttle length to be confirmed' },
+    broadJump:   { ok: true, q: 0, zh: '雙腳立定跳遠（標準測法）', hans: '双脚立定跳远（标准测法）', en: 'Standing broad jump (standard)' }
+  };
+
+  // 不做國際對照的原因（灰色「無對照」旁邊的說明用）
+  var NO_INTL = {
+    cmjHeight: '擺臂反向跳：已核對的網球常模都是不擺臂',
+    agility515L: '5-10-5：網球文獻用的是 5-0-5，測法不同', agility515R: '5-10-5：網球文獻用的是 5-0-5，測法不同',
+    agility515Reactive: '反應式變向：找不到網球常模', spiderRun: '蜘蛛跑：方向與計時方式跟文獻不同',
+    lateralJumpL: '側向跳：找不到網球常模', lateralJumpR: '側向跳：找不到網球常模',
+    rotationalThrowL: '藥球轉體：文獻只有平均值、沒有分布，不能分級', rotationalThrowR: '藥球轉體：文獻只有平均值、沒有分布，不能分級',
+    servingThrow: '發球站姿拋擲跟文獻的雙手過頭拋不同', pullUp: '引體向上／懸垂：找不到網球常模', pushUp: '伏地挺身：文獻協定不同',
+    gripStrength: '握力：測法（姿勢、次數）待確認後才啟用'
+  };
+
+  var TIER = {
+    'zh-Hant': ['領先', '中上', '中間', '加油區', '無對照'],
+    'zh-Hans': ['领先', '中上', '中间', '加油区', '无对照'],
+    en: ['Leading', 'Above average', 'Middle', 'Work-on zone', 'No reference']
+  };
+  var TIER_RANGE = {
+    'zh-Hant': ['前 25%', '前 26–50%', '後 26–50%', '後 25%', '沒有適用的國際網球研究'],
+    'zh-Hans': ['前 25%', '前 26–50%', '后 26–50%', '后 25%', '没有适用的国际网球研究'],
+    en: ['Top 25%', '26–50%', '51–75%', 'Bottom 25%', 'No applicable tennis study']
+  };
+  var NOTE = {
+    'zh-Hant': '顏色代表與適用國際研究參考族群比較的大約位置，不代表世界排名，也不是合格或不合格的判定。',
+    'zh-Hans': '颜色代表与适用国际研究参考族群比较的大约位置，不代表世界排名，也不是合格或不合格的判定。',
+    en: 'Colours show the approximate position compared with the applicable international research reference group. They are not a world ranking and not a pass/fail judgement.'
+  };
+  var EST = {
+    'zh-Hant': '用研究的平均值與標準差估算（原文沒有百分位表）', 'zh-Hans': '用研究的平均值与标准差估算（原文没有百分位表）', en: 'Estimated from the study mean and SD (no percentile table published)'
+  };
+
+  function num(v) { var x = parseFloat(v); return isFinite(x) && x > 0 ? x : null; }
+  function sexOf(g) { g = String(g || '').trim(); return g === '女' || /^f/i.test(g) ? 'F' : g === '男' || /^m/i.test(g) ? 'M' : ''; }
+  function ageOf(birthday, testDate) {
+    var p = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
+    var b = p(birthday), t = p(testDate);
+    return b != null && t != null ? (t - b) / (365.2425 * 864e5) : null;
+  }
+  function groupOf(age) { return age == null ? null : age < 14 ? 'U14' : age < 16 ? 'U16' : 'U18'; }
+  /** 這個年齡、性別有沒有任何一筆研究資料涵蓋（只看資料，不寫死年齡） */
+  function cohortOf(key, sex, age) {
+    var d = N[key]; if (!d || !sex || age == null) return null;
+    if (d.minAge && age < d.minAge) return null;
+    var gs = Object.keys(AGE);
+    for (var i = 0; i < gs.length; i++) { var r = AGE[gs[i]]; if (age >= r[0] && age < r[1] && d[sex] && d[sex][gs[i]]) return gs[i]; }
+    return null;
+  }
+  function eligible(age) { return Object.keys(N).some(function (k) { return !!(cohortOf(k, 'M', age) || cohortOf(k, 'F', age)); }); }
+  /** 為什麼沒有顏色：{ code: 'none'（沒有網球研究）／'cohort'（年齡、性別不在研究範圍）／'proto'（測法待確認）, text } */
+  function why(key, sex, age, lang) {
+    var L = lang === 'zh-Hans' ? 'hans' : lang === 'en' ? 'en' : 'zh', d = N[key];
+    if (!d) return { code: 'none', text: NO_INTL[key] || '' };
+    if (!cohortOf(key, sex, age)) return { code: 'cohort', text: { zh: '這個年齡／性別沒有適用的國際網球研究', hans: '这个年龄／性别没有适用的国际网球研究', en: 'No tennis study for this age/sex' }[L] };
+    var p = PROTO[d.proto]; if (p && !p.ok) return { code: 'proto', text: p[L] };
+    return null;
+  }
+  // 報告「分組」用（團體報告：U14／U16／U18／18+）
+  function bandOf(age) { return age == null ? '' : age < 14 ? 'U14' : age < 16 ? 'U16' : age < 18 ? 'U18' : '18+'; }
+
+  function Phi(z) {
+    var t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z / 2);
+    return .5 * (1 + (z < 0 ? -y : y));
+  }
+  function tierOf(p) { return p == null ? 4 : p >= 75 ? 0 : p >= 50 ? 1 : p >= 25 ? 2 : 3; }
+
+  /** 找常模：key＝測項代號，sex＝'M'/'F'，age＝歲（小數）。沒有就回 null */
+  function lookup(key, sex, age) {
+    var d = N[key], g = cohortOf(key, sex, age); if (!g) return null;
+    var pr = PROTO[d.proto]; if (pr && !pr.ok) return null;   // 測法還沒確認：不評分
+    var m = d[sex][g];
+    var pct = d.pct && d.pct[sex] && d.pct[sex][g];
+    return { key: key, src: d.src, sex: sex, group: g, mean: m[0], sd: m[1], n: m[2], low: d.low, unit: d.unit, pct: pct || null, caution: !!d.caution };
+  }
+
+  /** 分級：回 { p（表現百分位 1–99）, est（是不是估算）, tier（0–3）, label（'<10'／'>90'／數字） } */
+  function grade(norm, v) {
+    v = num(v); if (!norm || v == null) return null;
+    var p, est, label;
+    if (norm.pct) {
+      var a = norm.pct, raw;   // 原始數值百分位（P10…P90）
+      if (v <= a[0]) raw = 10 - 1e-9; else if (v >= a[8]) raw = 90 + 1e-9;
+      else { for (var i = 0; i < 8; i++) if (v >= a[i] && v <= a[i + 1]) { raw = 10 * (i + 1) + (a[i + 1] === a[i] ? 0 : 10 * (v - a[i]) / (a[i + 1] - a[i])); break; } }
+      p = norm.low ? 100 - raw : raw; est = false;
+      label = p < 10 ? '<10' : p > 90 ? '>90' : String(Math.round(p));
+      p = Math.max(5, Math.min(95, Math.round(p)));
+    } else {
+      p = Math.max(1, Math.min(99, Math.round(Phi((norm.low ? norm.mean - v : v - norm.mean) / norm.sd) * 100)));
+      est = true; label = String(p);
+    }
+    return { p: p, est: est, tier: tierOf(p), label: label };
+  }
+
+  /** 一次做完：rec 要有 gender、birthday、testDate（或直接給 age） */
+  function rate(key, v, sexOrRec, age) {
+    var sex = typeof sexOrRec === 'object' ? sexOf(sexOrRec.gender) : sexOrRec;
+    if (typeof sexOrRec === 'object' && age == null) age = ageOf(sexOrRec.birthday, sexOrRec.testDate);
+    var n = lookup(key, sex, age); if (!n) return null;
+    var g = grade(n, v); if (!g) return null;
+    g.norm = n; return g;
+  }
+
+  // ───── 測項目錄（團體報告用；跟 App 的 integrate.js 同一套代號） ─────
+  // cat：intl＝有國際對照的主要五項；其他依能力分類。dec＝顯示小數位。pair＝左右成對。
+  var M = [
+    ['sprint10m', '10 公尺衝刺', '10 米冲刺', '10 m sprint', 's', 1, 2, 'speed'],
+    ['sprint20m', '20 公尺衝刺', '20 米冲刺', '20 m sprint', 's', 1, 2, 'speed'],
+    ['sprint30m', '30 公尺衝刺', '30 米冲刺', '30 m sprint', 's', 1, 2, 'speed'],
+    ['agility515', '5-10-5 變向', '5-10-5 变向', '5-10-5 agility', 's', 1, 2, 'agility', ['agility515L', 'agility515R']],
+    ['agility515Reactive', '反應式變向', '反应式变向', 'Reactive agility', 's', 1, 2, 'agility'],
+    ['spiderRun', '蜘蛛跑', '蜘蛛跑', 'Spider run', 's', 1, 2, 'agility'],
+    ['cmjNoArm', '反向跳（不擺臂）', '纵跳（不摆臂）', 'CMJ (no arm swing)', 'cm', 0, 1, 'power'],
+    ['cmjHeight', '擺臂反向跳', '摆臂纵跳', 'CMJ (arm swing)', 'cm', 0, 1, 'power'],
+    ['broadJump', '立定跳遠', '立定跳远', 'Broad jump', 'cm', 0, 0, 'power'],
+    ['lateralJump', '側向跳', '侧向跳', 'Lateral jump', 'cm', 0, 0, 'power', ['lateralJumpL', 'lateralJumpR']],
+    ['hop10_5', '10/5 連續跳 RSI', '10/5 连续跳 RSI', '10/5 hop RSI', '', 0, 2, 'power'],
+    ['isoMidThighForce', '大腿中段等長拉', '大腿中段等长拉', 'IMTP', 'N', 0, 0, 'strength'],
+    ['gripStrength', '握力（慣用手）', '握力（惯用手）', 'Grip (dominant)', 'kg', 0, 1, 'strength'],
+    ['gripStrengthNd', '握力（非慣用手）', '握力（非惯用手）', 'Grip (non-dominant)', 'kg', 0, 1, 'strength'],
+    ['pullUp', '引體向上', '引体向上', 'Pull-up', '', 0, 0, 'strength'],
+    ['pushUp', '伏地挺身', '俯卧撑', 'Push-up', 'reps', 0, 0, 'strength'],
+    ['isoUpperLimb', '上肢等長', '上肢等长', 'Upper-limb isometric', 'N', 0, 0, 'strength'],
+    ['rotationalThrow', '藥球轉體', '药球转体', 'Rotational MB throw', 'm', 0, 1, 'throw', ['rotationalThrowL', 'rotationalThrowR']],
+    ['servingThrow', '藥球發球拋擲', '药球发球抛掷', 'Serve MB throw', 'm', 0, 1, 'throw'],
+    ['IFT30_15', '30-15 間歇體能', '30-15 间歇体能', '30-15 IFT', 'km/h', 0, 1, 'cardio'],
+    ['singleLegLand', '單腿落地穩定', '单腿落地稳定', 'Single-leg landing', 's', 1, 2, 'control', ['singleLegLandL', 'singleLegLandR']],
+    ['singleLegDJ', '單腿落下跳 RSI', '单腿落下跳 RSI', 'Single-leg drop jump RSI', '', 0, 2, 'control', ['singleLegDJL', 'singleLegDJR']],
+    ['doubleUnder', '跳繩雙搖', '跳绳双摇', 'Double unders', 'reps', 0, 0, 'other'],
+    ['serveSpeed', '發球球速', '发球球速', 'Serve speed', 'km/h', 0, 0, 'other']
+  ].map(function (a) { return { k: a[0], zh: a[1], hans: a[2], en: a[3], unit: a[4], low: !!a[5], dec: a[6], cat: a[7], lr: a[8] || null, intl: !!N[a[0]] }; });
+  var CAT = { speed: ['速度', '速度', 'Speed'], agility: ['變向', '变向', 'Agility'], power: ['下肢爆發', '下肢爆发', 'Lower-body power'], strength: ['力量', '力量', 'Strength'],
+              throw: ['投擲', '投掷', 'Throws'], cardio: ['心肺', '心肺', 'Aerobic'], control: ['控制', '控制', 'Control'], other: ['其他', '其他', 'Other'] };
+  var INTL_KEYS = ['sprint10m', 'sprint20m', 'cmjNoArm', 'broadJump', 'IFT30_15'];
+
+  root.YJNorms = { VERSION: VERSION, SRC: SRC, NORMS: N, NO_INTL: NO_INTL, TIER: TIER, TIER_RANGE: TIER_RANGE, NOTE: NOTE, EST: EST,
+    num: num, sexOf: sexOf, ageOf: ageOf, groupOf: groupOf, bandOf: bandOf, eligible: eligible, Phi: Phi, tierOf: tierOf,
+    lookup: lookup, why: why, cohortOf: cohortOf, AGE: AGE, PROTO: PROTO, grade: grade, rate: rate, METRICS: M, CAT: CAT, INTL_KEYS: INTL_KEYS };
+})(typeof window !== 'undefined' ? window : this);

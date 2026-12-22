@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>團體體能測評報告</title>
+<!--
+  奕晉體能檢測｜團體檢測報告（布告欄版，2026-12-22）
+  版型＝Adam 的「布告栏_体能测评成果报告.pdf」，改成讀後台資料自動產生。
+  網址：team-report.html?round=RDxxxx（從 App 報告中心／跨日檢測打開；網址不帶登入憑證）
+  資料：後台 rdTeam（只給「已確認」的跨日整合成績；未確認的不列入、不進統計；權限由後台判斷）。
+  常模與分級：yj-norms.js（跟個人報告共用同一份）。
+  這一頁不把任何成績存在這台裝置，只記教練的版面設定（勾了哪些項目、紙張大小等）。
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#163E30;--g2:#1f6b45;--lime:#D8EF5F;--ink:#13261e;--mut:#5b6e64;--line:#dfe6df;
+  --t0:#1e7a4c;--t1:#a7dc8f;--t2:#f5d55b;--t3:#f4a77c;--t4:#e9ecea}
+html,body{background:#dfe5dd}
+body{font-family:"PingFang TC","Noto Sans TC","Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.hans{font-family:"PingFang SC","Noto Sans SC","Helvetica Neue",Arial,sans-serif}
+button,select,input{font:inherit}
+/* 工具列＋設定（只在螢幕） */
+.bar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--g);color:#fff;font:600 14px/1.2 -apple-system,"PingFang TC",sans-serif}
+.bar .sp{flex:1}
+.bar button{appearance:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:38px}
+.bar button.pri{background:var(--lime);color:var(--g);border-color:var(--lime)}
+.wrap{display:flex;gap:14px;padding:14px;align-items:flex-start}
+.set{width:330px;flex:none;background:#fff;border-radius:12px;padding:14px;font-size:14px;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}
+.set h3{font-size:14px;margin:12px 0 6px;color:var(--g)}
+.set h3:first-child{margin-top:0}
+.set label{display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer}
+.set select,.set input[type=text],.set input[type=date]{width:100%;padding:8px;border:1px solid #cfd8d2;border-radius:8px;background:#fff}
+.set .row{display:flex;gap:6px;flex-wrap:wrap}
+.set .chip{border:1px solid #cfd8d2;border-radius:16px;padding:4px 10px;background:#fff;cursor:pointer;font-size:13px}
+.set .chip[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.set .cat{font-size:12px;color:var(--mut);margin-top:6px;display:flex;justify-content:space-between}
+.set .cat a{color:var(--g2);cursor:pointer;text-decoration:underline}
+.set .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.set .plist{max-height:220px;overflow:auto;border:1px solid #e3e8e4;border-radius:8px;padding:4px 8px}
+.set .hint{font-size:12px;color:var(--mut);line-height:1.5;margin-top:4px}
+.set .warn{font-size:12px;color:#9a4a12;background:#fff3e6;border-radius:8px;padding:8px;margin-top:8px;line-height:1.5}
+.pv{flex:1;min-width:0;overflow:auto}
+.pages{transform-origin:top left}
+.page{background:#fff;margin:0 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.state{padding:60px 20px;text-align:center;color:var(--mut);font-size:15px;line-height:1.8}
+.state b{color:var(--ink)}
+.spin{width:34px;height:34px;border:4px solid #cfe0d3;border-top-color:var(--g);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#pv{overflow:hidden;min-width:0}
+#pages{transform-origin:0 0}
+@media (max-width:900px){.wrap{flex-direction:column}.set{width:100%;position:static;max-height:none;box-sizing:border-box}.wrap{padding:8px}#pv{width:100%}}
+
+/* ── 報告本體（mm 單位，印出來跟螢幕一樣） ── */
+.ban{height:var(--banH);background:linear-gradient(100deg,#163E30 0 62%,#1f5a3f 62% 100%);color:#fff;display:flex;align-items:center;padding:0 7mm;gap:4mm;flex:none;position:relative;overflow:hidden}
+.ban b{font-size:calc(var(--fs)*1.9);letter-spacing:.06em;font-weight:900}
+.ban i{width:.4mm;height:55%;background:rgba(255,255,255,.5)}
+.ban span{font-size:calc(var(--fs)*1.25);font-weight:700}
+.ban em{margin-left:8mm;font-style:italic;font-weight:900;font-size:calc(var(--fs)*1.5);border-bottom:.8mm solid var(--lime);padding-bottom:.6mm}
+.ban .ball{position:absolute;right:9mm;top:-4mm;width:calc(var(--banH)*1.05);height:calc(var(--banH)*1.05);border-radius:50%;background:radial-gradient(circle at 35% 35%,#e9f78a,#c7e02f)}
+.hd{display:flex;align-items:center;gap:5mm;padding:3mm 7mm 2mm;flex:none}
+.hd .tt{flex:1;min-width:0}
+.hd h1{font-size:calc(var(--fs)*3.2);font-weight:900;font-style:italic;line-height:1.05;letter-spacing:.02em}
+.hd h1 mark{background:linear-gradient(transparent 55%,var(--lime) 55%);color:inherit}
+.hd h2{font-size:calc(var(--fs)*1.35);font-weight:800;margin-top:1mm}
+.hd .dt{border-radius:3mm;padding:2.4mm 4mm;min-width:48mm;display:flex;flex-direction:column;gap:.6mm}
+.hd .dt small{font-size:calc(var(--fs)*.95);font-weight:700}
+.hd .dt b{font-size:calc(var(--fs)*1.7);font-weight:900;white-space:nowrap}
+.hd .now{background:#eef6ee;border:.4mm solid #cfe5d2}
+.hd .nx{background:#c62828;color:#fff}
+.hd2{display:flex;align-items:center;gap:4mm;padding:2.5mm 7mm 1.5mm;flex:none;font-size:var(--fs);color:var(--mut)}
+.hd2 b{font-size:calc(var(--fs)*1.3);color:var(--ink)}
+.body{flex:1;min-height:0;display:flex;gap:3mm;padding:0 7mm}
+.side{width:var(--sideW);flex:none;display:flex;flex-direction:column;gap:2.5mm}
+.card{background:#f4f8f3;border-radius:2.5mm;padding:2.5mm 3mm;font-size:calc(var(--fs)*.92);line-height:1.45}
+.card h4{font-size:calc(var(--fs)*1.15);margin-bottom:1.2mm;color:var(--g)}
+.lg{display:flex;align-items:center;gap:2.2mm;margin:1.2mm 0}
+.lg i{width:11mm;height:5mm;border-radius:1.4mm;flex:none}
+.lg b{display:block;font-size:calc(var(--fs)*1.05)}
+.lg small{color:var(--mut);font-size:calc(var(--fs)*.82)}
+.card .nt{color:var(--mut);font-size:calc(var(--fs)*.8);margin-top:1mm}
+.tw{flex:1;min-width:0;display:flex;flex-direction:column}
+table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs)}
+.t th{font-weight:700;font-size:calc(var(--fs)*.88);line-height:1.2;padding:.8mm .4mm;text-align:center;vertical-align:bottom}
+.t thead tr.z th{color:#fff;font-size:calc(var(--fs)*.95);padding:1.4mm .5mm;vertical-align:middle}
+.t thead tr.z th.zi{background:var(--g2);border-radius:2mm 2mm 0 0}
+.t thead tr.z th.zo{background:#4f6a5c;border-radius:2mm 2mm 0 0}
+.t thead tr.h th{background:#f1f5f0;border-bottom:.5mm solid var(--g)}
+.t thead tr.h th.nm{background:var(--g);color:#fff;vertical-align:middle}
+.t th u{display:block;text-decoration:none;color:var(--mut);font-weight:500;font-size:calc(var(--fs)*.75)}
+.t td{height:var(--rowH);border-bottom:.25mm solid var(--line);text-align:center;vertical-align:middle;padding:0 .4mm;line-height:1.1}
+.t td.bd{border-bottom:.5mm solid #7d8f85;font-weight:900;font-size:calc(var(--fs)*1.6);color:var(--g2);background:#eef6e9}
+.t td.bd small{display:block;font-size:calc(var(--fs)*.7);font-weight:600;color:var(--mut)}
+.t tr.end td{border-bottom:.5mm solid #7d8f85}
+.t td.nm{text-align:left;padding-left:1.5mm;font-weight:700;font-size:calc(var(--fs)*1.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t td.nm small{font-weight:500;color:var(--mut);font-size:calc(var(--fs)*.75);margin-left:.8mm}
+.t td.iz{background:#fbfdfb}
+.v{font-weight:700;display:block}
+.pill{display:block;margin:.6mm auto 0;width:82%;height:calc(var(--rowH)*.26);border-radius:9mm}
+.nr.tbc{background:#fff3d6;color:#8a6a12}
+.nr{display:inline-block;margin-top:.5mm;font-size:calc(var(--fs)*.66);color:#7a867f;background:#eef0ef;border-radius:1mm;padding:.2mm 1mm}
+.dash{color:#b6bfba}
+.lr{font-size:calc(var(--fs)*.86);line-height:1.25}
+.lr i{font-style:normal;color:var(--mut);font-size:calc(var(--fs)*.7);margin-right:.5mm}
+.pv1{display:block;font-size:calc(var(--fs)*.62);color:var(--mut);margin-top:.2mm}
+.pv1 em{font-style:normal;font-weight:700}.pv1 .up{color:#1e7a4c}.pv1 .dn{color:#c0571d}
+.un{font-size:calc(var(--fs)*.65);color:var(--mut);font-weight:500;margin-left:.3mm}
+.ft{flex:none;display:flex;align-items:center;gap:4mm;background:var(--g);color:#fff;padding:2mm 7mm;margin-top:2mm;font-size:calc(var(--fs)*.95)}
+.ft .tip{background:var(--lime);color:var(--g);font-weight:900;border-radius:2mm;padding:1.2mm 3mm;white-space:nowrap}
+.ft .tx{flex:1;line-height:1.45}
+.ft .tx small{display:block;opacity:.85;font-size:calc(var(--fs)*.74)}
+.ft .pg{font-weight:800;color:var(--lime);white-space:nowrap;text-align:right;font-size:calc(var(--fs)*.9)}
+.st{width:100%;border-collapse:collapse;font-size:calc(var(--fs)*.9);margin-top:1mm}
+.st th,.st td{border:.25mm solid var(--line);padding:.5mm 1mm;text-align:center;height:calc(var(--fs)*2);line-height:1.15}
+.st td small{font-size:calc(var(--fs)*.7);color:var(--mut)}
+.st th{background:#f1f5f0}
+.st td.l{text-align:left;font-weight:700}
+.sh{font-size:calc(var(--fs)*1.2);font-weight:900;color:var(--g);margin:2mm 0 1mm}
+.dist{display:flex;height:3mm;border-radius:1mm;overflow:hidden;min-width:18mm}
+.dist span{display:block;height:100%}
+@media print{
+  html,body{background:#fff}
+  .bar,.set{display:none!important}
+  .wrap{padding:0;display:block}
+  .pages{transform:none!important;width:auto!important;height:auto!important}
+  .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+<style id="pageCss"></style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <button id="bBack" type="button">← 返回</button>
+  <span id="bTitle">團體檢測報告</span>
+  <span class="sp"></span>
+  <button id="bLang" type="button">简体</button>
+  <button id="bPrint" class="pri" type="button">列印／存成 PDF</button>
+</div>
+<div class="wrap">
+  <aside class="set" id="set"></aside>
+  <main class="pv" id="pv"><div class="state"><div class="spin"></div>讀取中…</div></main>
+</div>
+<script src="yj-auth.js"></script>
+<script src="yj-norms.js"></script>
+<script>
+'use strict';
+const NZ = window.YJNorms;
+const Q = new URLSearchParams(location.search);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { if (v === null || v === undefined || String(v).trim() === '') return null; const x = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : null; };
+
+// ───── 文字（繁／簡） ─────
+const TX = {
+  'zh-Hant': { academy: '奕晉網球學院', dept: '體能與康復部門', slogan: '更強的身體，成就更好的網球表現！', title1: '體能測評', title2: '成果報告',
+    sub: '和全世界同齡網球選手比一比', now: '本次測試', next: '下次測試', grp: '組別／姓名', zoneI: '和國際同齡選手比（成績＋顏色）', zoneO: '其他數據（只記錄成績，下次和自己比）',
+    legendT: '顏色代表什麼？', legendD: '和國際研究裡同年齡、同性別的青少年網球選手比一比，看看大約在哪個位置。',
+    howT: '怎麼看？', howTime: '秒數　越少越好', howDist: '距離、高度、次數　越多越好', howNR: '這個年齡／性別沒有適用的國際網球研究', tbc: '測法待確認', howTBC: '測法還在跟教練確認，先不評顏色（成績照常記錄）', howDash: '這次沒有測',
+    stepT: '我的下一步', steps: ['找到自己的名字和顏色', '和教練一起看', '下次再測，看顏色往前走！'],
+    tip: '小提醒', foot: '最重要的是：下次測試，和自己比！', refs: '參考研究：', page: (i, n) => `第 ${i} 張<br>共 ${n} 張`,
+    L: '左', R: '右', M: '男', F: '女', times: '次', secs: '秒', last: '上次', same: '持平', est: '≈ 用研究平均值與標準差估算',
+    u14: '14 歲以下', u16: '14–15 歲', u18: '16–17 歲', a18: '18 歲以上', unk: '年齡不明',
+    statsT: '團體統計（同年齡組、同性別、同測法才一起算；未確認的不列入）', sGrp: '組別', sItem: '項目', sN: '有效人數', sMean: '平均', sMed: '中位數', sDist: '顏色分布（領先/中上/中間/加油）', sImp: '進步（同一批人；▲＝變好）', sGap: '和國際參考平均差',
+    contT: '（續）' },
+  'zh-Hans': { academy: '奕晋网球学院', dept: '体能与康复部门', slogan: '更强的身体，成就更好的网球表现！', title1: '体能测评', title2: '成果报告',
+    sub: '和全世界同龄网球选手比一比', now: '本次测试', next: '下次测试', grp: '组别／姓名', zoneI: '和国际同龄选手比（成绩＋颜色）', zoneO: '其他数据（只记录成绩，下次和自己比）',
+    legendT: '颜色代表什么？', legendD: '和国际研究里同年龄、同性别的青少年网球选手比一比，看看大约在哪个位置。',
+    howT: '怎么看？', howTime: '秒数　越少越好', howDist: '距离、高度、次数　越多越好', howNR: '这个年龄／性别没有适用的国际网球研究', tbc: '测法待确认', howTBC: '测法还在跟教练确认，先不评颜色（成绩照常记录）', howDash: '这次没有测',
+    stepT: '我的下一步', steps: ['找到自己的名字和颜色', '和教练一起看', '下次再测，看颜色往前走！'],
+    tip: '小提醒', foot: '最重要的是：下次测试，和自己比！', refs: '参考研究：', page: (i, n) => `第 ${i} 张<br>共 ${n} 张`,
+    L: '左', R: '右', M: '男', F: '女', times: '次', secs: '秒', last: '上次', same: '持平', est: '≈ 用研究平均值与标准差估算',
+    u14: '14 岁以下', u16: '14–15 岁', u18: '16–17 岁', a18: '18 岁以上', unk: '年龄不明',
+    statsT: '团体统计（同年龄组、同性别、同测法才一起算；未确认的不列入）', sGrp: '组别', sItem: '项目', sN: '有效人数', sMean: '平均', sMed: '中位数', sDist: '颜色分布（领先/中上/中间/加油）', sImp: '进步（同一批人；▲＝变好）', sGap: '和国际参考平均差',
+    contT: '（续）' }
+};
+const TIER_COL = ['var(--t0)', 'var(--t1)', 'var(--t2)', 'var(--t3)'];
+const UNIT = { s: ['秒', '秒'], cm: ['cm', 'cm'], m: ['m', 'm'], kg: ['kg', 'kg'], N: ['N', 'N'], reps: ['次', '次'], 'km/h': ['km/h', 'km/h'], '': ['', ''] };
+
+// ───── 設定（只存版面設定，不存成績） ─────
+const SKEY = 'yj_team_report_cfg_v1';
+const DEF = { lang: 'zh-Hant', paper: 'A3', scope: 'all', bands: ['U14', 'U16', 'U18', '18+'], teams: [], pids: [], sex: 'all',
+  items: null, intl: true, prev: false, stats: false, names: 'anon', title: '', next: '', groupBy: 'band' };
+let CFG = (function () { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
+if (Q.get('lang') && TX[Q.get('lang')]) CFG.lang = Q.get('lang');
+CFG.names = CFG.names === 'full' ? 'full' : 'anon';   // 預設匿名（布告欄）
+const save = () => { try { const c = Object.assign({}, CFG); delete c.pids; localStorage.setItem(SKEY, JSON.stringify(c)); } catch (e) { /* 存不了沒關係 */ } };
+
+let ROUNDS = [], ROUND = Q.get('round') || '', DATA = null, LOADING = false, CAPS = null;
+
+// ───── 讀資料 ─────
+async function api(body) { return YJA.call(body); }
+async function boot() {
+  document.getElementById('bBack').onclick = () => { if (history.length > 1) history.back(); else location.href = 'app/'; };
+  document.getElementById('bPrint').onclick = () => window.print();
+  document.getElementById('bLang').onclick = () => { CFG.lang = CFG.lang === 'zh-Hant' ? 'zh-Hans' : 'zh-Hant'; save(); render(); };
+  if (!YJA.token()) return state('<b>請先在 App 登入</b><br>這一頁跟教練 App 用同一份登入，請從 App 的「報告中心」打開。');
+  try {
+    const l = await api({ action: 'rdList' });
+    if (l.needLogin) return state('<b>登入已過期</b><br>請回 App 重新登入後再打開。');
+    if (l.error) return state(esc(l.error));
+    ROUNDS = (l.rounds || []).filter(r => r.status !== '作廢');
+  } catch (e) { return state('連不到伺服器，請確認網路後重新整理。'); }
+  if (!ROUND && ROUNDS.length) ROUND = ROUNDS[0].id;
+  if (!ROUND) return state('還沒有任何跨日檢測輪次。');
+  await loadRound();
+}
+async function loadRound() {
+  LOADING = true; DATA = null; renderSet(); state('<div class="spin"></div>讀取這一輪已確認的成績…');
+  let d = null;
+  for (let i = 0; i < 2 && !d; i++) { try { d = await api({ action: 'rdTeam', roundId: ROUND }); } catch (e) { if (i) { LOADING = false; return state('連不到伺服器，請確認網路後重新整理。'); } await new Promise(r => setTimeout(r, 800)); } }
+  LOADING = false;
+  if (d.needLogin) return state('<b>登入已過期</b><br>請回 App 重新登入後再打開。');
+  if (d.error) return state(esc(d.error));
+  // 年齡：用這一輪最後一天的檢測日
+  d.players.forEach((p, i) => {
+    p.age = NZ.ageOf(p.birthday, p.testDate || d.round.to);
+    p.band = NZ.bandOf(p.age) || '?';
+    p.sx = NZ.sexOf(p.gender);
+  });
+  DATA = d;
+  if (!CFG.next && d.nextPlanned) CFG.nextAuto = d.nextPlanned; else CFG.nextAuto = '';
+  render();
+}
+function state(h) { document.getElementById('pv').innerHTML = `<div class="state">${h}</div>`; }
+
+// ───── 測項：這一輪有資料的（系統測項目錄＋後台回的代號；不認得的新代號也照樣顯示） ─────
+function itemList() {
+  if (!DATA) return [];
+  const pres = DATA.present || {}, out = [], seen = {};
+  NZ.METRICS.forEach(m => {
+    const ks = m.lr || [m.k];
+    if (ks.some(k => pres[k])) { out.push(m); ks.forEach(k => seen[k] = 1); }
+  });
+  Object.keys(pres).forEach(k => {
+    if (seen[k] || (DATA.bodyKeys || []).indexOf(k) >= 0 || /^IFT(maxHR|HR)/.test(k) || /Force[LR]$/.test(k) || k === 'mobility') return;
+    out.push({ k, zh: k, hans: k, en: k, unit: '', low: false, dec: 2, cat: 'other', lr: null, intl: false });
+  });
+  return out;
+}
+function selItems() {
+  const all = itemList();
+  if (!Array.isArray(CFG.items)) return all.map(m => m.k);
+  return CFG.items.filter(k => all.some(m => m.k === k));
+}
+
+// ───── 篩選選手 ─────
+function players() {
+  if (!DATA) return [];
+  let ps = DATA.players.slice();
+  if (CFG.sex !== 'all') ps = ps.filter(p => p.sx === CFG.sex);
+  if (CFG.scope === 'band') ps = ps.filter(p => CFG.bands.indexOf(p.band) >= 0);
+  if (CFG.scope === 'team') ps = ps.filter(p => CFG.teams.indexOf(p.team) >= 0);
+  if (CFG.scope === 'custom') ps = ps.filter(p => CFG.pids.indexOf(p.pid) >= 0);
+  const ord = { U14: 0, U16: 1, U18: 2, '18+': 3, '?': 4 };
+  ps.sort((a, b) => (ord[a.band] - ord[b.band]) || (a.sx < b.sx ? 1 : a.sx > b.sx ? -1 : 0) || (a.pid < b.pid ? -1 : 1));
+  // 匿名代號：組別＋流水號（每份報告重新編，不對外公開對照表）
+  const cnt = {}; ps.forEach(p => { cnt[p.band] = (cnt[p.band] || 0) + 1; p.code = (p.band === '?' ? '—' : p.band) + ' · ' + String(cnt[p.band]).padStart(2, '0'); });
+  return ps;
+}
+
+// ───── 單格 ─────
+const T = () => TX[CFG.lang];
+const label = m => CFG.lang === 'zh-Hans' ? m.hans : m.zh;
+const unitOf = (m, p) => {
+  if (m.k === 'pullUp') return p && pullMode(p) === 'hang' ? T().secs : T().times;
+  return (UNIT[m.unit] || [m.unit])[CFG.lang === 'zh-Hans' ? 1 : 0];
+};
+function pullMode(p) {
+  const pr = p.proto || {}, md = pr.pullUpMode;
+  if (md === 'deadhang') return 'hang'; if (md === 'reps') return 'reps';
+  const raw = String((p.values || {}).pullUp || '');
+  return pr.pullUpUnit === '秒' || /秒|s$/i.test(raw) ? 'hang' : 'reps';
+}
+function fmt(v, dec) { const x = num(v); if (x == null) return ''; return dec == null ? String(+x.toFixed(3)) : x.toFixed(dec); }
+function protoTag(p, m) {   // 測法不同不比、不合併統計
+  if (m.cat === 'throw') return 'mb' + (num((p.proto || {}).mbWeight) || '?');
+  if (m.k === 'pullUp') return pullMode(p);
+  return '';
+}
+function prevTxt(p, k, m) {
+  if (!CFG.prev || !p.prev) return '';
+  const pv = num(p.prev.values[k]), cv = num(p.values[k]);
+  if (pv == null || cv == null || !pv) return '';
+  if (m.cat === 'throw' && num((p.prev.proto || {}).mbWeight) !== num((p.proto || {}).mbWeight)) return '';   // 球重不同不比
+  if (m.k === 'pullUp' && (p.prev.proto || {}).pullUpMode && (p.prev.proto || {}).pullUpMode !== (p.proto || {}).pullUpMode) return '';
+  const pct = (cv - pv) / Math.abs(pv) * 100 * (m.low ? -1 : 1);
+  const c = Math.abs(pct) < 1 ? '' : pct > 0 ? 'up' : 'dn';
+  return `<span class="pv1">${T().last} ${fmt(pv, m.dec)} <em class="${c}">${c ? (c === 'up' ? '▲' : '▼') + Math.abs(pct).toFixed(0) + '%' : T().same}</em></span>`;
+}
+function cell(p, m, inIntl) {
+  const t = T();
+  if (m.lr) {
+    const [kl, kr] = m.lr, l = num(p.values[kl]), r = num(p.values[kr]);
+    if (l == null && r == null) return '<span class="dash">—</span>';
+    return `<div class="lr">${l != null ? `<div><i>${t.L}</i>${fmt(l, m.dec)}</div>` : ''}${r != null ? `<div><i>${t.R}</i>${fmt(r, m.dec)}</div>` : ''}</div>`;
+  }
+  const v = num(p.values[m.k]);
+  if (v == null) return '<span class="dash">—</span>';
+  const u = m.k === 'pullUp' ? `<span class="un">${unitOf(m, p)}</span>` : '';
+  let tail = '';
+  if (inIntl) {
+    const g = NZ.rate(m.k, v, p.sx, p.age);
+    const wy = g ? null : NZ.why(m.k, p.sx, p.age, CFG.lang);
+    tail = g ? `<span class="pill" style="background:${TIER_COL[g.tier]}" title="${g.label}"></span>` : `<span class="nr${wy && wy.code === 'proto' ? ' tbc' : ''}">${wy && wy.code === 'proto' ? t.tbc : NZ.TIER[CFG.lang][4]}</span>`;
+  }
+  return `<span class="v">${fmt(v, m.dec)}${u}</span>${tail}${prevTxt(p, m.k, m)}`;
+}
+
+// ───── 分頁版面 ─────
+const PAPER = { A4: { w: 297, h: 210, fs: 2.55, banH: 11, rowH: 9.2, sideW: 50 }, A3: { w: 420, h: 297, fs: 3.6, banH: 15.5, rowH: 12.6, sideW: 70 } };
+function bandLabel(b) { const t = T(); return { U14: t.u14, U16: t.u16, U18: t.u18, '18+': t.a18, '?': t.unk }[b] || ''; }
+function bandName(b) { return b === '?' ? '—' : b; }
+
+function render() {
+  document.body.classList.toggle('hans', CFG.lang === 'zh-Hans');
+  document.getElementById('bLang').textContent = CFG.lang === 'zh-Hans' ? '繁體' : '简体';
+  renderSet();
+  if (!DATA) return;
+  const t = T(), P = PAPER[CFG.paper] || PAPER.A3;
+  document.getElementById('pageCss').textContent = `@page{size:${P.w}mm ${P.h}mm;margin:0}`;
+  const ps = players(), keys = selItems(), all = itemList();
+  const ims = all.filter(m => keys.indexOf(m.k) >= 0);
+  const iz = CFG.intl ? ims.filter(m => m.intl) : [], oz = ims.filter(m => !(CFG.intl && m.intl));
+  if (!ps.length) return state('這個篩選條件下沒有已確認的選手。' + pendNote());
+  if (!ims.length) return state('請至少勾一個測項。');
+  // 欄寬：姓名欄固定，其餘平均；欄太多字自動縮小
+  const ncol = iz.length + oz.length;
+  const fsK = ncol > 18 ? .8 : ncol > 14 ? .88 : 1;
+  const rowH = P.rowH * (CFG.prev ? 1.18 : 1) * (fsK < 1 ? .95 : 1);
+  const fs = P.fs * fsK;
+  // 每頁放幾列：第 1 頁有大標題
+  const headH1 = P.banH + P.h * .14, headH2 = P.banH + P.h * .045, theadH = P.h * .095, footH = P.h * .07;
+  let cap1 = Math.max(3, Math.floor((P.h - headH1 - theadH - footH) / rowH)), cap2 = Math.max(3, Math.floor((P.h - headH2 - theadH - footH) / rowH));
+  const sig = [CFG.paper, CFG.prev, ncol, CFG.lang, !!CFG.title].join('|');
+  if (CAPS && CAPS.sig === sig) { cap1 = CAPS.c1; cap2 = CAPS.c2; }   // 第二輪：用實際量到的高度
+  const pages = []; let cur = [], cap = cap1;
+  ps.forEach(p => { if (cur.length >= cap) { pages.push(cur); cur = []; cap = cap2; } cur.push(p); });
+  if (cur.length) pages.push(cur);
+  const SB = CFG.stats ? buildStats(ps, ims) : null;
+  const sCap = Math.max(10, Math.floor((P.h - P.banH - P.h * .05 - footH - 8) / (fs * 2.15)));
+  const sPages = []; if (SB) for (let i = 0; i < SB.rows.length; i += sCap) sPages.push(SB.rows.slice(i, i + sCap));
+  const statsHTML = sPages.length ? 1 : 0;
+  const N = pages.length + sPages.length;
+  const nm = p => CFG.names === 'full' ? esc(p.alias && /^[A-Za-z]/.test(p.alias) ? p.alias : p.name) : esc(p.code);
+  const sxm = p => p.sx === 'F' ? t.F : p.sx === 'M' ? t.M : '';
+  const iconFor = m => m.low ? '⏱' : '';
+  const th = m => `<th>${esc(label(m))}<u>${m.k === 'pullUp' ? t.times + '/' + t.secs : esc(unitOf(m))}</u></th>`;
+  const colg = `<colgroup><col style="width:${P.w * .045}mm"><col style="width:${P.w * .085}mm">${ims.map(() => '<col>').join('')}</colgroup>`;
+  const thead = `<thead>${iz.length || oz.length ? `<tr class="z"><th colspan="2"></th>${iz.length ? `<th class="zi" colspan="${iz.length}">${t.zoneI}</th>` : ''}${oz.length ? `<th class="zo" colspan="${oz.length}">${t.zoneO}</th>` : ''}</tr>` : ''}
+    <tr class="h"><th class="nm" colspan="2">${t.grp}</th>${iz.map(th).join('')}${oz.map(th).join('')}</tr></thead>`;
+  const title = esc(CFG.title || '');
+  const dNow = fmtDate(DATA.round.from, DATA.round.to);
+  const dNext = CFG.next || (CFG.nextAuto ? fmtDate(CFG.nextAuto) : '');
+  const refs = [...new Set(iz.map(m => (NZ.NORMS[m.k] || {}).src).filter(Boolean))].map(s => NZ.SRC[s].short).join('；');
+  const anyEst = iz.length > 0;
+  const html = pages.map((rows, pi) => {
+    // 同一頁內：組別欄合併
+    let body = '';
+    rows.forEach((p, ri) => {
+      const first = ri === 0 || rows[ri - 1].band !== p.band, last = ri === rows.length - 1 || rows[ri + 1].band !== p.band;
+      const span = first ? rows.slice(ri).findIndex((x, j) => j > 0 && x.band !== p.band) : 0;
+      const sp = first ? (span < 0 ? rows.length - ri : span) : 0;
+      body += `<tr class="${last ? 'end' : ''}">${first ? `<td class="bd" rowspan="${sp}">${bandName(p.band)}<small>${bandLabel(p.band)}</small></td>` : ''}
+        <td class="nm">${nm(p)}<small>${sxm(p)}</small></td>${iz.map(m => `<td class="iz">${cell(p, m, true)}</td>`).join('')}${oz.map(m => `<td>${cell(p, m, false)}</td>`).join('')}</tr>`;
+    });
+    const top = pi === 0
+      ? `<div class="hd"><div class="tt"><h1>${t.title1}<mark>${t.title2}</mark></h1><h2>${title || t.sub}</h2></div>
+          <div class="dt now"><small>📅 ${t.now}</small><b>${esc(dNow)}</b></div>${dNext ? `<div class="dt nx"><small>📅 ${t.next}</small><b>${esc(dNext)}</b></div>` : ''}</div>`
+      : `<div class="hd2"><b>${t.title1}${t.title2}${t.contT}</b><span>${esc(dNow)}</span>${title ? `<span>${title}</span>` : ''}</div>`;
+    const side = pi === 0 ? `<div class="side">
+        ${iz.length ? `<div class="card"><h4>📊 ${t.legendT}</h4><div>${t.legendD}</div>
+          ${[0, 1, 2, 3].map(i => `<div class="lg"><i style="background:${TIER_COL[i]}"></i><div><b>${NZ.TIER[CFG.lang][i]}</b><small>${NZ.TIER_RANGE[CFG.lang][i]}</small></div></div>`).join('')}
+          <div class="nt">${NZ.NOTE[CFG.lang]}</div></div>` : ''}
+        <div class="card"><h4>🔍 ${t.howT}</h4><div>⏱ ${t.howTime}</div><div>↑ ${t.howDist}</div>${iz.length ? `<div><span class="nr">${NZ.TIER[CFG.lang][4]}</span> ${t.howNR}</div>` : ''}${iz.length ? `<div><span class="nr tbc">${t.tbc}</span> ${t.howTBC}</div>` : ''}<div><span class="dash">—</span>　${t.howDash}</div>${anyEst ? `<div class="nt">${t.est}</div>` : ''}</div>
+        <div class="card"><h4>🏅 ${t.stepT}</h4>${t.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join('')}</div></div>` : '';
+    return pageWrap(P, fs, rowH, `${top}<div class="body">${side}<div class="tw"><table class="t">${colg}${thead}<tbody>${body}</tbody></table></div></div>`, pi + 1, N, refs);
+  }).join('') + sPages.map((rs, si) => pageWrap(P, fs, rowH, `<div class="hd2"><b>${t.statsT}</b><span>${esc(dNow)}</span></div><div class="body"><div class="tw"><table class="st">${SB.head}<tbody>${rs.join('')}</tbody></table></div></div>`, pages.length + si + 1, N, refs)).join('');
+  document.getElementById('pv').innerHTML = `<div class="pages" id="pages">${html}</div>`;
+  fit();
+  // 量實際高度：每頁能放幾列（第 1 頁有大標題）。跟估計不同就再排一次（只會多排一次）
+  if (!(CAPS && CAPS.sig === sig)) {
+    const meas = pg => { if (!pg) return null; const r = pg.getBoundingClientRect(), k = r.width / pg.offsetWidth || 1, tb = pg.querySelector('.t'), th = pg.querySelector('.t thead'), tr = pg.querySelector('.t tbody tr'), ft = pg.querySelector('.ft');
+      if (!tb || !tr) return null; const room = (ft.getBoundingClientRect().top - th.getBoundingClientRect().bottom) / k - 2; return Math.max(3, Math.floor(room / (tr.getBoundingClientRect().height / k))); };
+    const all = document.querySelectorAll('.page'), c1 = meas(all[0]), c2 = all.length > 1 && all[1].querySelector('.t tbody tr') ? meas(all[1]) : null;
+    const k2 = c2 || (c1 ? c1 + Math.round((headH1 - headH2) / rowH) : cap2);
+    CAPS = { sig, c1: c1 || cap1, c2: k2 };
+    if (CAPS.c1 !== cap1 || CAPS.c2 !== cap2) render();
+  }
+}
+function pageWrap(P, fs, rowH, inner, i, n, refs) {
+  const t = T();
+  return `<section class="page" style="width:${P.w}mm;height:${P.h}mm;--fs:${fs}mm;--rowH:${rowH}mm;--banH:${P.banH}mm;--sideW:${P.sideW}mm">
+    <div class="ban"><b>${t.academy}</b><i></i><span>${t.dept}</span><em>${t.slogan}</em><div class="ball"></div></div>
+    ${inner}
+    <div class="ft"><span class="tip">💡 ${t.tip}</span><div class="tx">${NZ.NOTE[CFG.lang]}${t.foot}${refs ? `<small>${t.refs}${esc(refs)}</small>` : ''}</div><div class="pg">${t.page(i, n)}</div></div></section>`;
+}
+function fmtDate(a, b) {
+  const p = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? [+m[1], +m[2], +m[3]] : null; };
+  const x = p(a), y = p(b);
+  if (!x) return String(a || '');
+  const wd = CFG.lang === 'zh-Hans' ? ['日', '一', '二', '三', '四', '五', '六'] : ['日', '一', '二', '三', '四', '五', '六'];
+  const one = d => `${d[1]}月${d[2]}日`;
+  if (!y || (y[0] === x[0] && y[1] === x[1] && y[2] === x[2])) return `${one(x)}（${CFG.lang === 'zh-Hans' ? '周' : '週'}${wd[new Date(x[0], x[1] - 1, x[2]).getDay()]}）`;
+  return y[1] === x[1] ? `${x[1]}月${x[2]}–${y[2]}日` : `${one(x)}–${one(y)}`;
+}
+function fit() {
+  const pv = document.getElementById('pv'), pg = document.getElementById('pages');
+  if (!pg || !pg.firstElementChild) return;
+  const w = pg.firstElementChild.offsetWidth, avail = pv.clientWidth - 4;
+  const k = Math.min(1, avail / w);
+  pg.style.transform = `scale(${k})`;
+  pg.style.width = w + 'px';
+  pg.style.height = (pg.scrollHeight * k) + 'px';
+}
+window.addEventListener('resize', fit);
+window.addEventListener('beforeprint', () => { const pg = document.getElementById('pages'); if (pg) pg.style.transform = 'none'; });
+window.addEventListener('afterprint', fit);
+
+// ───── 統計（同年齡組＋同性別＋同測法才一起算） ─────
+function buildStats(ps, ims) {
+  const t = T(), rows = [];
+  const groups = {};
+  ps.forEach(p => { const g = p.band + '|' + (p.sx || '?'); (groups[g] = groups[g] || []).push(p); });
+  const med = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+  const keysOf = m => m.lr ? m.lr.map((k, i) => ({ k, sfx: i ? t.R : t.L })) : [{ k: m.k, sfx: '' }];
+  const ORD = { U14: 0, U16: 1, U18: 2, '18+': 3, '?': 4 };
+  Object.keys(groups).sort((a, b) => (ORD[a.split('|')[0]] - ORD[b.split('|')[0]]) || (a < b ? -1 : 1)).forEach(g => {
+    const [band, sx] = g.split('|'), gp = groups[g];
+    const gname = `${bandName(band)}・${sx === 'F' ? t.F : sx === 'M' ? t.M : '?'}（${gp.length} 人）`;
+    ims.forEach(m => keysOf(m).forEach(({ k, sfx }) => {
+      const byTag = {};
+      gp.forEach(p => { const v = num(p.values[k]); if (v == null) return; const tg = protoTag(p, m); (byTag[tg] = byTag[tg] || []).push(p); });
+      Object.keys(byTag).forEach(tg => {
+        const arr = byTag[tg], vs = arr.map(p => num(p.values[k]));
+        const tagTxt0 = tg.indexOf('mb') === 0 ? (tg === 'mb?' ? '（球重未記錄）' : `（${tg.slice(2)} kg）`) : tg === 'hang' ? `（${t.secs}）` : tg === 'reps' ? `（${t.times}）` : '';
+        if (vs.length < 3) { rows.push(`<tr><td class="l">${gname}</td><td class="l">${esc(label(m))}${sfx ? ' ' + sfx : ''}${tagTxt0}</td><td>${vs.length}</td><td colspan="5" style="color:#7a867f">人數少於 3 人，不計算統計</td></tr>`); return; }
+        const mean = vs.reduce((a, b) => a + b, 0) / vs.length;
+        let dist = '', gap = '';
+        if (CFG.intl && m.intl) {
+          const c = [0, 0, 0, 0, 0]; arr.forEach(p => { const r = NZ.rate(k, p.values[k], p.sx, p.age); c[r ? r.tier : 4]++; });
+          if (c[4] < arr.length) dist = `<div class="dist">${c.map((x, i) => x ? `<span style="flex:${x};background:${i < 4 ? TIER_COL[i] : 'var(--t4)'}" title="${x}"></span>` : '').join('')}</div><small>${c.slice(0, 4).join(' / ')}${c[4] ? ' / ' + NZ.TIER[CFG.lang][4] + ' ' + c[4] : ''}</small>`;
+          const ns = arr.map(p => NZ.lookup(k, p.sx, p.age)).filter(Boolean);
+          const allSame = ns.length === arr.length && ns.every(n => n.mean === ns[0].mean);
+          if (allSame) { const d = mean - ns[0].mean; gap = `${d > 0 ? '+' : ''}${d.toFixed(m.dec)}（${ns[0].mean}）`; }
+        }
+        let imp = '';
+        const pairs = arr.filter(p => p.prev && num(p.prev.values[k]) != null && (m.cat !== 'throw' || num((p.prev.proto || {}).mbWeight) === num((p.proto || {}).mbWeight)));
+        if (pairs.length >= 2) {
+          const d = pairs.reduce((a, p) => a + (num(p.values[k]) - num(p.prev.values[k])), 0) / pairs.length;
+          const better = m.low ? d < 0 : d > 0;
+          imp = `${d > 0 ? '+' : ''}${d.toFixed(m.dec)}（${pairs.length} 人）${Math.abs(d) > 0 ? (better ? ' ▲' : ' ▼') : ''}`;
+        }
+        const tagTxt = tagTxt0;
+        rows.push(`<tr><td class="l">${gname}</td><td class="l">${esc(label(m))}${sfx ? ' ' + sfx : ''}${tagTxt}</td><td>${vs.length}</td><td>${mean.toFixed(m.dec)}</td><td>${med(vs).toFixed(m.dec)}</td><td>${dist}</td><td>${imp}</td><td>${gap}</td></tr>`);
+      });
+    }));
+  });
+  const head = `<thead><tr><th style="width:12%">${t.sGrp}</th><th style="width:18%">${t.sItem}</th><th style="width:7%">${t.sN}</th><th style="width:8%">${t.sMean}</th><th style="width:8%">${t.sMed}</th><th style="width:17%">${t.sDist}</th><th style="width:15%">${t.sImp}</th><th>${t.sGap}</th></tr></thead>`;
+  return { head, rows };
+}
+
+function pendNote() {
+  if (!DATA || !DATA.pending.length) return '';
+  return `<br><br>這一輪還有 ${DATA.pending.length} 位成績尚未確認，不列入報告：<br>` + DATA.pending.map(p => `${esc(p.pid)} ${esc(p.name)}（${esc(p.why)}）`).join('<br>');
+}
+
+// ───── 設定面板 ─────
+function renderSet() {
+  const el = document.getElementById('set');
+  const all = itemList(), keys = selItems();
+  const cats = {}; all.forEach(m => (cats[m.cat] = cats[m.cat] || []).push(m));
+  const ci = CFG.lang === 'zh-Hans' ? 1 : 0;
+  const teams = DATA ? [...new Set(DATA.players.map(p => p.team).filter(Boolean))] : [];
+  const chip = (k, v, txt) => `<button class="chip" type="button" data-k="${k}" data-v="${esc(v)}" aria-pressed="${CFG[k] === v}">${txt}</button>`;
+  const ck = (k, txt) => `<label><input type="checkbox" data-b="${k}" ${CFG[k] ? 'checked' : ''}>${txt}</label>`;
+  el.innerHTML = `<h3>檢測輪次</h3><select id="sRound">${ROUNDS.map(r => `<option value="${esc(r.id)}" ${r.id === ROUND ? 'selected' : ''}>${esc(r.name)}（${esc(r.from)}～${esc(r.to)}）</option>`).join('')}</select>
+    ${DATA ? `<div class="hint">已確認 ${DATA.players.length} 位${DATA.pending.length ? `，<b>尚未確認 ${DATA.pending.length} 位（不列入）</b>` : ''}</div>` : ''}
+    <h3>選手範圍</h3><div class="row">${chip('scope', 'all', '全部')}${chip('scope', 'band', '年齡組')}${chip('scope', 'team', '訓練組別')}${chip('scope', 'custom', '自選')}</div>
+    ${CFG.scope === 'band' ? `<div class="row" style="margin-top:6px">${['U14', 'U16', 'U18', '18+'].map(b => `<label><input type="checkbox" data-band="${b}" ${CFG.bands.indexOf(b) >= 0 ? 'checked' : ''}>${b}</label>`).join('')}</div>` : ''}
+    ${CFG.scope === 'team' ? `<div class="row" style="margin-top:6px">${teams.map(b => `<label><input type="checkbox" data-team="${esc(b)}" ${CFG.teams.indexOf(b) >= 0 ? 'checked' : ''}>${esc(b)}</label>`).join('')}</div>` : ''}
+    ${CFG.scope === 'custom' && DATA ? `<div class="plist">${DATA.players.map(p => `<label><input type="checkbox" data-pid="${esc(p.pid)}" ${CFG.pids.indexOf(p.pid) >= 0 ? 'checked' : ''}>${esc(p.pid)} ${esc(p.name)}</label>`).join('')}</div>` : ''}
+    <h3>性別</h3><div class="row">${chip('sex', 'all', '全部')}${chip('sex', 'M', '男')}${chip('sex', 'F', '女')}</div>
+    <h3>顯示項目 <span style="float:right;font-weight:400"><a data-all="1" style="cursor:pointer;color:#1f6b45">全選</a>　<a data-all="0" style="cursor:pointer;color:#1f6b45">全不選</a></span></h3>
+    ${Object.keys(cats).map(c => `<div class="cat"><b>${(NZ.CAT[c] || [c, c])[ci]}</b><a data-cat="${c}">這類全選</a></div><div class="grid">${cats[c].map(m => `<label><input type="checkbox" data-it="${m.k}" ${keys.indexOf(m.k) >= 0 ? 'checked' : ''}>${esc(label(m))}${m.intl ? ' 🌐' : ''}</label>`).join('')}</div>`).join('')}
+    <div class="hint">🌐＝有國際網球研究可以對照。沒勾的項目不會出現在報告，也不會留空白欄。</div>
+    <h3>內容</h3>${ck('intl', '國際比較（顏色）')}${ck('prev', '上次成績＋進步')}${ck('stats', '團體統計（另一頁）')}
+    <h3>姓名</h3><div class="row">${chip('names', 'anon', '匿名代號（布告欄）')}${chip('names', 'full', '完整姓名')}</div>
+    ${CFG.names === 'full' ? '<div class="warn">完整姓名只適合教練內部看。要貼布告欄請改回匿名代號。</div>' : ''}
+    <h3>報告標題（副標）</h3><input type="text" id="sTitle" maxlength="40" placeholder="和全世界同齡網球選手比一比" value="${esc(CFG.title)}">
+    <h3>下次檢測日期</h3><input type="text" id="sNext" maxlength="20" placeholder="${CFG.nextAuto ? esc(fmtDate(CFG.nextAuto)) + '（預計檢測）' : '例如：3月上半月'}" value="${esc(CFG.next)}">
+    <h3>紙張</h3><div class="row">${chip('paper', 'A4', 'A4 橫式')}${chip('paper', 'A3', 'A3 橫式（布告欄）')}</div>
+    <div class="hint">列印時請選「實際大小」、邊界「無」，紙張選同一種。不會放照片、傷病或其他敏感資料。</div>`;
+  el.querySelector('#sRound').onchange = e => { ROUND = e.target.value; CFG.pids = []; loadRound(); };
+  el.querySelectorAll('.chip').forEach(b => b.onclick = () => { CFG[b.dataset.k] = b.dataset.v; save(); render(); });
+  el.querySelectorAll('[data-b]').forEach(b => b.onchange = () => { CFG[b.dataset.b] = b.checked; save(); render(); });
+  el.querySelectorAll('[data-band]').forEach(b => b.onchange = () => { const k = b.dataset.band; CFG.bands = b.checked ? [...new Set(CFG.bands.concat(k))] : CFG.bands.filter(x => x !== k); save(); render(); });
+  el.querySelectorAll('[data-team]').forEach(b => b.onchange = () => { const k = b.dataset.team; CFG.teams = b.checked ? [...new Set(CFG.teams.concat(k))] : CFG.teams.filter(x => x !== k); save(); render(); });
+  el.querySelectorAll('[data-pid]').forEach(b => b.onchange = () => { const k = b.dataset.pid; CFG.pids = b.checked ? [...new Set(CFG.pids.concat(k))] : CFG.pids.filter(x => x !== k); render(); });
+  el.querySelectorAll('[data-it]').forEach(b => b.onchange = () => { const cur = selItems(), k = b.dataset.it; CFG.items = b.checked ? [...new Set(cur.concat(k))] : cur.filter(x => x !== k); save(); render(); });
+  el.querySelectorAll('[data-all]').forEach(a => a.onclick = () => { CFG.items = a.dataset.all === '1' ? all.map(m => m.k) : []; save(); render(); });
+  el.querySelectorAll('[data-cat]').forEach(a => a.onclick = () => { CFG.items = [...new Set(selItems().concat(all.filter(m => m.cat === a.dataset.cat).map(m => m.k)))]; save(); render(); });
+  const ti = el.querySelector('#sTitle'), nx = el.querySelector('#sNext');
+  ti.onchange = () => { CFG.title = ti.value.trim(); save(); render(); };
+  nx.onchange = () => { CFG.next = nx.value.trim(); save(); render(); };
+}
+
+boot();
+</script>
+</body>
+</html>

@@ -10,8 +10,8 @@
   版型＝Adam 的 個人報告_家長版/indiv_en.py（Luke_20261013.pdf），改成讀後台資料自動產生。
   網址：report.html?id=T0077&lang=en|zh-Hant|zh-Hans
   憑證：跟 App 同一份登入（yj-auth.js，2026-12-22 起網址不帶憑證）。
-  國際常模：團測讀圖_2026-10/_intl_gen/norms_v2.json（DTB 2014／Dobos 2021／Hernández-Davó 2020），
-  年齡對應同 Adam：未滿 14＝U14、未滿 16＝U16、其餘＝U18；未滿 12 歲與 20 歲以上不比國際常模。
+  國際常模：yj-norms.js（2026-12-22 起個人／團體報告共用；DTB 2014／Dobos 2021／Hernández-Davó 2020，已逐格核對原文）。
+  國際比較：每筆研究資料自己帶適用年齡／性別／測法（yj-norms.js），沒有寫死年齡上限；測法還沒跟教練確認的項目不評顏色。
 -->
 <style>
 @page{size:297mm 210mm;margin:0}
@@ -72,6 +72,7 @@ u{text-decoration:none;font-size:8.5px;font-weight:600;color:#55675e;margin-left
 .hero{width:66mm;flex:none;background:linear-gradient(150deg,#163E30,#1f5a3f);border-radius:3.5mm;color:#fff;padding:2.5mm 3.5mm;display:flex;flex-direction:column;gap:1.4mm;position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;right:-12mm;bottom:-14mm;width:34mm;height:34mm;border-radius:50%;border:2mm solid rgba(216,239,95,.18)}
 .av{position:absolute;right:4mm;top:3mm;width:15mm;height:15mm;border-radius:50%;background:var(--lime);color:var(--green);font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.av.ph{overflow:hidden;border:.6mm solid var(--lime);background:#fff}.av.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .hn{padding-right:17mm}.hn b{display:block;font-size:22px;font-weight:900;font-style:italic;line-height:1.15;word-break:break-word}.pill{display:inline-block;background:#fff;color:var(--green);border-radius:1.6mm;padding:.2mm 2.5mm;font-size:11px;font-weight:900;margin-top:.8mm}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:1mm 3mm;font-size:8.5px;color:#cfe0d4}.facts b{display:block;font-size:12.5px;color:#fff}
 .glance{flex:1;background:#fff;border-radius:3.5mm;padding:2.5mm 3.2mm;box-shadow:0 .4mm 1.6mm rgba(22,62,48,.12);display:flex;flex-direction:column;gap:1.1mm}
@@ -217,24 +218,14 @@ body.mob .ln{width:auto;flex:1}body.mob .lb{display:none}
 <div id="out"><div class="state"><div class="spin"></div><span data-t="loading"></span><small data-t="loadingHint"></small></div></div>
 
 <script src="yj-auth.js"></script>
+<script src="yj-norms.js"></script>
 <script>
 'use strict';
 // ───────── 設定 ─────────
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbzui0D7wBTHs02oqO87bbabZdvdvEW0FuHtmxMWfQAot30pm5C62AkjBvQSxltp8ldE/exec';
 const API = YJA.api;   // 2026-12-22 資安 P0：後台由網域決定（yj-auth.js），網址參數不再有作用
 
-// 國際常模（norms_v2.json；[平均, 標準差]）
-const NORMS = {
-  DTB: { // Fernandez-Fernandez, Ulbricht & Ferrauti (2014) Br J Sports Med
-    Male:   { U14: { cmj: [31.0, 4.2], s10: [1.96, .11], s20: [3.47, .16] }, U16: { cmj: [36.5, 4.4], s10: [1.85, .11], s20: [3.25, .17] }, U18: { cmj: [39.9, 4.1], s10: [1.77, .11], s20: [3.09, .12] } },
-    Female: { U14: { cmj: [29.8, 3.8], s10: [1.98, .08], s20: [3.50, .14] }, U16: { cmj: [31.1, 3.6], s10: [1.96, .15], s20: [3.41, .14] }, U18: { cmj: [31.1, 3.9], s10: [1.96, .09], s20: [3.38, .19] } }
-  },
-  DO: { // Dobos et al. (2021) IJERPH
-    Male:   { U14: { broad: [182, 16] }, U18: { broad: [223, 23] } },
-    Female: { U14: { broad: [169, 19] }, U18: { broad: [185, 16] } }
-  },
-  HD20: { Male: { U18: { ift: [20.8, 1.87] } } } // Hernández-Davó et al. (2020)，只對照 16 歲以上男生
-};
+// 國際常模：2026-12-22 起改讀共用的 yj-norms.js（個人報告與團體報告同一份常模、同一套分級）
 
 // ───────── 文字（英／繁／簡） ─────────
 const T = {
@@ -246,7 +237,7 @@ const T = {
     sub: 'Current Profile · Strengths · Development Priorities',
     howTitle: 'How to Read This Report',
     howText: 'Results are benchmarked against <b>published normative data for junior tennis players of the same age group and sex</b>.',
-    howNoIntl: 'International reference data are not available for this age group, so results are recorded as an individual baseline.',
+    howNoIntl: 'No international tennis reference applies yet (age outside the studies, or the test method is still being confirmed), so results are recorded as an individual baseline.',
     tiers: [['Excellent', '≥ 75th percentile'], ['Above avg.', '50th–74th percentile'], ['Average', '25th–49th percentile'], ['Focus area', '&lt; 25th percentile']],
     marker: '= athlete’s position (right = better)', bandNote: 'Colour bands indicate estimated percentile ranges; they are not pass/fail criteria or a world ranking.',
     pvLast: 'Last', pvUp: 'better', pvDown: 'lower', pvSame: 'same', addNotePrev: d => `No reliable international reference; compared with this athlete’s previous test (${d}).`,
@@ -264,7 +255,7 @@ const T = {
     cmjCaution: 'Methodological differences from reference data — interpret with caution',
     keyNone: 'No key test has international reference data for this athlete (age group or test not covered). All results are listed under Additional Test Results.',
     baseTitle: 'Test Results', baseSub: 'individual baseline — compare with your next assessment',
-    noIntlStrength: 'International reference data do not cover this age group yet, so this session is the athlete’s personal baseline.',
+    noIntlStrength: 'No international tennis reference applies yet (age outside the studies, or the test method is still being confirmed), so this session is the athlete’s personal baseline.',
     noIntlPriority: l => l ? `Coach’s focus for the next block: ${l}.` : 'Re-test the same items next time and compare against this baseline.',
     limbTitle: 'Limb Symmetry &amp; Injury Prevention', limbNone: 'No left/right tests recorded in this session.',
     sym: ['Symmetrical', 'Mild asymmetry', 'Large asymmetry'],
@@ -304,7 +295,7 @@ const T = {
     sub: '了解體能現況 · 看見優勢 · 設定下一個進步目標',
     howTitle: '這份報告怎麼看？',
     howText: '把孩子的成績，和<b>國際研究裡同年齡、同性別的青少年網球選手</b>比一比，看看大約在哪個位置。',
-    howNoIntl: '這個年齡組目前沒有可靠的國際對照，成績先記錄下來，下次和自己比。',
+    howNoIntl: '目前沒有可以直接比較的國際網球研究（年齡不在研究範圍，或測法還在跟教練確認），成績先記錄下來，下次和自己比。',
     tiers: [['領先', '國際同齡的前 25%'], ['中上', '比一半以上的人好'], ['中間', '接近平均'], ['加油區', '最有進步空間']],
     marker: '＝孩子的位置，越往右越好', bandNote: '顏色只代表大約的位置，不是合格或不合格，也不是世界排名。',
     pvLast: '上次', pvUp: '進步', pvDown: '下降', pvSame: '持平', addNotePrev: d => `這些項目沒有可靠的國際對照，所以跟自己上次（${d}）比。`,
@@ -322,7 +313,7 @@ const T = {
     cmjCaution: '測法和國際研究不同，僅供參考',
     keyNone: '這個年齡組或這些項目目前沒有國際對照資料，所有成績都列在左邊「其他測試成績」。',
     baseTitle: '本次測試成績', baseSub: '個人基準：下次檢測和自己比',
-    noIntlStrength: '國際研究目前沒有這個年齡的對照資料，這次的成績就是孩子自己的起點。',
+    noIntlStrength: '目前沒有可以直接比較的國際網球研究（年齡不在研究範圍，或測法還在跟教練確認），這次的成績就是孩子自己的起點。',
     noIntlPriority: l => l ? `教練建議下一階段的重點：${l}。` : '下次測同樣的項目，和這次的成績比一比。',
     limbTitle: '左右平衡 · 受傷預防', limbNone: '這次沒有測左右兩側的項目。',
     sym: ['左右平衡', '有點差距', '差距大'],
@@ -488,6 +479,7 @@ let lang = (function () {
   return 'en';
 })();
 let DATA = null;
+let PHOTO = '';   // 2026-12-22 選手照片（後台用同一份登入權限讀；只放記憶體，不存這台裝置）
 let TRS = null;   // 第 2 頁設定（教練在面板上改，按儲存才寫回後台）
 
 const TK = YJA.token();   // 2026-12-22 資安 P0：跟 App 同一份登入（網址不帶憑證、不帶帳號）
@@ -559,7 +551,9 @@ async function load() {
     } catch (e) { if (attempt) return cached ? null : showState('netErr', true); await new Promise(r => setTimeout(r, 800)); }   // 沒網路：有上次的就留著
   }
   if (d.needLogin) { if (RC) RC.drop(); return showLogin(); }
-  if (d.error || !d.rec) { if (RC) RC.drop(); return showState(d.error ? d.error : 'notFound'); }   // 沒權限／被刪：上次的也不再顯示
+  if (d.error || !d.rec) { if (RC) RC.drop(); return showState(d.error ? d.error : 'notFound'); }
+  // 2026-12-22 選手照片：另外讀（沒有／打不開＝照舊顯示縮寫，不影響報告）
+  const phP = YJA.call({ action: 'phGet', pid: roundPid || d.rec.playerId || '' }).then(x => (x && x.ok && /^data:image\/(jpeg|png|webp|gif);base64,/.test(x.src || '') ? x.src : '')).catch(() => '');   // 沒權限／被刪：上次的也不再顯示
   // 2026-12-03：抓同一位球員「上一次」的檢測，報告每項旁邊寫上次成績＋進步多少（抓不到就照舊）
   const trP = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTraining', token: TK, testId: d.testId || testId }) })
     .then(r => r.json()).then(x => (x && x.window ? x : null)).catch(() => null);   // 2026-12-03 第 2 頁（後台還沒裝就沒有）
@@ -572,6 +566,7 @@ async function load() {
     }
   } catch (e) { /* 沒有上一次就不比 */ }
   d.training = await trP;
+  const ph = await phP; if (ph !== PHOTO) { PHOTO = ph; if (cached) render(); }
   if (RC) RC.put(d);
   if (cached && JSON.stringify(cached) === JSON.stringify(d)) return;   // 跟上次一樣：畫面不用動
   if (d.training) TRS = JSON.parse(JSON.stringify(d.training.settings || {}));
@@ -587,15 +582,16 @@ function build(d) {
   const ageY = bd && td ? (td - bd) / (365.2425 * 864e5) : (num(d.age) || null);
   const sex = rec.gender === '女' ? 'Female' : 'Male';
   const grp = ageY == null ? null : ageY < 14 ? 'U14' : ageY < 16 ? 'U16' : 'U18';
-  const intlOK = ageY != null && ageY >= 12 && ageY < 20;   // 未滿 12、20 歲以上不比國際常模
+  // 2026-12-22 v4：能不能比由每筆研究資料自己判斷（年齡、性別、測法），不再整體用年齡擋
+  const sx = sex === 'Female' ? 'F' : 'M', nm = k => YJNorms.lookup(k, sx, ageY);
 
   // 主要測試（有國際常模的）
   const KEY = [
-    { k: 's10', v: num(rec.sprint10m), unit: 's', low: true, n: intlOK && NORMS.DTB[sex][grp] && NORMS.DTB[sex][grp].s10, icon: 'run', dom: 'speed' },
-    { k: 's20', v: num(rec.sprint20m), unit: 's', low: true, n: intlOK && NORMS.DTB[sex][grp] && NORMS.DTB[sex][grp].s20, icon: 'run', dom: 'speed' },
-    { k: 'cmj', v: num(rec.cmjNoArm), unit: 'cm', low: false, n: intlOK && NORMS.DTB[sex][grp] && NORMS.DTB[sex][grp].cmj, icon: 'jump', dom: 'power', caution: true },
-    { k: 'broad', v: num(rec.broadJump), unit: 'cm', low: false, n: intlOK && NORMS.DO[sex][grp] && NORMS.DO[sex][grp].broad, icon: 'jump', dom: 'power' },
-    { k: 'ift', v: num(rec.IFT30_15), unit: 'kmh', low: false, n: intlOK && sex === 'Male' && ageY >= 16 && NORMS.HD20.Male.U18.ift, icon: 'heart', dom: 'aero' }
+    { k: 's10', v: num(rec.sprint10m), unit: 's', low: true, n: nm('sprint10m'), icon: 'run', dom: 'speed' },
+    { k: 's20', v: num(rec.sprint20m), unit: 's', low: true, n: nm('sprint20m'), icon: 'run', dom: 'speed' },
+    { k: 'cmj', v: num(rec.cmjNoArm), unit: 'cm', low: false, n: nm('cmjNoArm'), icon: 'jump', dom: 'power', caution: true },
+    { k: 'broad', v: num(rec.broadJump), unit: 'cm', low: false, n: nm('broadJump'), icon: 'jump', dom: 'power' },
+    { k: 'ift', v: num(rec.IFT30_15), unit: 'kmh', low: false, n: nm('IFT30_15'), icon: 'heart', dom: 'aero' }
   ];
   // 上次成績比較（2026-12-03）：差 1% 以內算持平；時間類越少越好
   const P = d.prevRec || null;
@@ -630,8 +626,9 @@ function build(d) {
     x.pv = pv1(KF[x.k], x.v, x.low);
     if (x.v == null) return;
     if (hid(KF[x.k], N[x.k][0])) return;
-    if (x.n) { x.p = pr(x.n[0], x.n[1], x.v, x.low); x.tier = tierOf(x.p); key.push(x); }
-    else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', ift: 'IFT30_15' }[x.k] || '', pv: x.pv });
+    const g = x.n ? YJNorms.grade(x.n, x.v) : null;
+    if (g) { x.p = g.p; x.est = g.est; x.tier = g.tier; key.push(x); }
+    else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', ift: 'IFT30_15' }[x.k] || '', pv: x.pv, note: ((YJNorms.why(KF[x.k], sx, ageY, lang) || {}).code === 'proto' ? (YJNorms.why(KF[x.k], sx, ageY, lang).text) : '') });
   });
 
   // 其他測試
@@ -788,7 +785,7 @@ function build(d) {
   const sexLabel = sex === 'Male' ? t.male : t.female;
   const hand = t.hands[rec.dominantHand] || esc(rec.dominantHand || '—');
 
-  return { items, prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK, u, acad, notes };
+  return { items, prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK: key.length > 0, u, acad, notes };
 }
 
 // 2026-12-19 跨日檢測：報告上標明「這一份由哪幾天組成」
@@ -811,7 +808,7 @@ function render() {
       <td class="val">${fmtN(x.v)}<u>${b.u(x.unit)}</u>${x.pv ? `<small class="pvc">${x.pv}</small>` : ''}</td>
       <td class="zone"><div class="zb"><span class="t1"></span><span class="t2"></span><span class="t3"></span><span class="t4"></span><i style="left:${x.p}%"></i></div>
         <div class="zl">${t.zl.map(s => `<span>${s}</span>`).join('')}</div></td>
-      <td class="rd"><span class="tg ${TIER_CLS[x.tier]}">${tw[0]}</span><small>${tw[1]}</small>${x.caution ? `<em>${t.cmjCaution}</em>` : ''}</td></tr>`;
+      <td class="rd"><span class="tg ${TIER_CLS[x.tier]}">${tw[0]}</span><small>${tw[1]}${x.est ? ' ≈' : ''}</small>${x.caution ? `<em>${t.cmjCaution}</em>` : ''}</td></tr>`;
   }).join('');
   // 學院同組別模式（沒有國際對照、但學院人數夠）：表格畫學院 PR，表格裡有的項目就不在左邊重複列
   const acadMode = !b.key.length && b.acad.length > 0;
@@ -858,7 +855,7 @@ function render() {
  </aside>`}
  <div class="right">
   <div class="top">
-   <div class="hero"><div class="av">${esc(b.ini)}</div><div class="hn"><b>${esc(b.name)}</b><span class="pill">${b.grpLabel} · ${b.sexLabel}</span></div>
+   <div class="hero">${PHOTO ? `<div class="av ph"><img src="${PHOTO}" alt=""></div>` : `<div class="av">${esc(b.ini)}</div>`}<div class="hn"><b>${esc(b.name)}</b><span class="pill">${b.grpLabel} · ${b.sexLabel}</span></div>
     <div class="facts"><span>${t.age}<b>${b.ageY != null ? Math.floor(b.ageY) + ' ' + t.yrs : '—'}</b></span><span>${t.height}<b>${num(rec.height) ? num(rec.height) + ' cm' : '—'}</b></span>
      <span>${t.mass}<b>${num(rec.weight) ? num(rec.weight) + ' kg' : '—'}</b></span><span>${t.hand}<b>${b.hand}</b></span></div></div>
    ${SEC.glance === false ? '' : `<div class="glance"><h2>${t.glance}</h2>
@@ -877,7 +874,7 @@ function render() {
  </div>
 </div>
 <footer><div class="tl">${IC.cal}${t.schedule}</div><div class="ds">${t.thisTest} <b>${d.round ? esc(roundDates(d.round)) : (b.td ? t.dateFmt(b.td) : esc(rec.testDate))}</b><i></i>${t.nextTest} <b class="nx2">${nextTest ? esc(nextTest) : t.tbd}</b></div>
- <div class="src">${t.refs}</div></footer>
+ <div class="src">${t.refs}${b.key.length ? `<br>${YJNorms.NOTE[lang] || YJNorms.NOTE['zh-Hant']}${b.key.some(x => x.est) ? `（≈ ${YJNorms.EST[lang] || YJNorms.EST['zh-Hant']}）` : ''}` : ''}</div></footer>
 </section>${trainingHTML(b)}</div>`;
   bindTrainingCtl();
   bindP1Ctl();
