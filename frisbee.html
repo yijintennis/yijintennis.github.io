@@ -327,7 +327,7 @@ function renderPool() {
   var abs = S.players.filter(function (p) { return p.absent; });
   if (abs.length) h += '<div class="wave">沒來（點名字可恢復）</div><div class="chips">' + abs.map(chip).join('') + '</div>';
   if (has) h += '<p style="margin:10px 0 0"><button class="linkbtn" id="impAgain">重新貼名單</button></p>';
-  $('pool').innerHTML = '<div class="zone" data-zone="pool" style="border:0;padding:0;display:block">' + h + '</div>';
+  $('pool').innerHTML = h ? '<div class="zone" data-zone="pool" style="border:0;padding:0;display:block;min-height:0">' + h + '</div>' : '';
   renderPick();
 }
 function renderPick() {
