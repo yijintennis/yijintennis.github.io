@@ -1,0 +1,4 @@
+本資料夾是照片文字辨識用的開放原始碼元件，只在使用者的裝置上執行，不上傳圖片。
+- Tesseract.js / Tesseract.js-core 7.0.0（Apache License 2.0）https://github.com/naptha/tesseract.js
+- Tesseract OCR 語言資料 chi_tra、eng（Apache License 2.0）https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0 全文：https://www.apache.org/licenses/LICENSE-2.0

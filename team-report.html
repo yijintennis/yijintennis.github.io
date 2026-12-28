@@ -104,6 +104,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
 .lr{font-size:calc(var(--fs)*.86);line-height:1.25}
 .lr i{font-style:normal;color:var(--mut);font-size:calc(var(--fs)*.7);margin-right:.5mm}
 .pv1{display:block;font-size:calc(var(--fs)*.62);color:var(--mut);margin-top:.2mm}
+.lr .pv1{display:inline;margin-left:.6mm}
 .pv1 em{font-style:normal;font-weight:700}.pv1 .up{color:#1e7a4c}.pv1 .dn{color:#c0571d}
 .un{font-size:calc(var(--fs)*.65);color:var(--mut);font-weight:500;margin-left:.3mm}
 .ft{flex:none;display:flex;align-items:center;gap:4mm;background:var(--g);color:#fff;padding:2mm 7mm;margin-top:2mm;font-size:calc(var(--fs)*.95)}
@@ -119,6 +120,27 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
 .sh{font-size:calc(var(--fs)*1.2);font-weight:900;color:var(--g);margin:2mm 0 1mm}
 .dist{display:flex;height:3mm;border-radius:1mm;overflow:hidden;min-width:18mm}
 .dist span{display:block;height:100%}
+/* 原有紙張保留給列印。小螢幕先讀單項成績。 */
+#teamSwitch,#quickRead {display:none}
+@media screen and (max-width:900px){
+  .bar {gap:6px;padding:8px 10px}
+  .bar button,.set .chip,.set label,.set select,.set input[type=text]{min-height:44px}
+  .bar button{padding:8px 10px}
+  .set .chip{font-size:14px}
+  #teamSwitch{display:block;background:#fff;padding:0 10px;width:100%;min-height:48px;color:var(--g);border:0;border-bottom:1px solid #d6e3da;font-size:16px;text-align:left;font-weight:700;cursor:pointer}
+  body:not(.showSet) #set{display:none}
+  #quickRead:not(:empty){display:block;background:white;border-radius:14px;padding:16px;margin-bottom:14px;font-size:16px}
+  .quickHead{color:var(--g);line-height:1.5;font-size:18px;margin-bottom:7px;overflow-wrap:anywhere}
+  .quickSub{font-size:14px;line-height:1.55;color:#456254}
+  #quickMetric{display:block;width:100%;border:1px solid #b8cfc1;border-radius:10px;padding:9px 10px;min-height:48px;color:var(--g);font-size:16px;font-weight:700;margin:12px 0 6px;background:#f1f7f2}
+  #quickList{max-height:48vh;overflow:auto}
+  .quickRec{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e1ebe4;padding:12px 0;min-height:50px;overflow-wrap:anywhere}
+  .quickRec strong{text-align:right;color:var(--g);font-size:18px;font-variant-numeric:tabular-nums}
+  .quickRec small{font-size:14px;font-weight:400;padding-left:5px}
+  #quickRead .quickNote{font-size:13px;color:#536d60;line-height:1.6;margin-top:10px}
+  #pv{flex:auto}
+}
+@media screen and (max-width:399px){#bTitle{display:none}}
 @media print{
   html,body{background:#fff}
   .bar,.set{display:none!important}
@@ -138,6 +160,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
   <button id="bLang" type="button">简体</button>
   <button id="bPrint" class="pri" type="button">列印／存成 PDF</button>
 </div>
+<button id="teamSwitch" type="button" aria-controls="set" aria-expanded="false">＋ 篩選與列印設定</button>
 <div class="wrap">
   <aside class="set" id="set"></aside>
   <main class="pv" id="pv"><div class="state"><div class="spin"></div>讀取中…</div></main>
@@ -156,7 +179,7 @@ const TX = {
   'zh-Hant': { academy: '奕晉網球學院', dept: '體能與康復部門', slogan: '更強的身體，成就更好的網球表現！', title1: '體能測評', title2: '成果報告',
     sub: '和全世界同齡網球選手比一比', now: '本次測試', next: '下次測試', grp: '組別／姓名', zoneI: '和國際同齡選手比（成績＋顏色）', zoneO: '其他數據（只記錄成績，下次和自己比）',
     legendT: '顏色代表什麼？', legendD: '和國際研究裡同年齡、同性別的青少年網球選手比一比，看看大約在哪個位置。',
-    howT: '怎麼看？', howTime: '秒數　越少越好', howDist: '距離、高度、次數　越多越好', howNR: '這個年齡／性別沒有適用的國際網球研究', tbc: '測法待確認', howTBC: '測法還在跟教練確認，先不評顏色（成績照常記錄）', howDash: '這次沒有測',
+    howT: '怎麼看？', howTime: '秒數　越少越好', howDist: '距離、高度、次數　越多越好', howNR: '這個年齡／性別沒有適用的國際網球研究', tbc: '測法待確認', howTBC: '測法還在跟教練確認，先不評顏色（成績照常記錄）', howDash: '這次沒有測', noColor: '沒有顏色＝沒有適用的國際研究或測法尚未確認，成績照常記錄。',
     stepT: '我的下一步', steps: ['找到自己的名字和顏色', '和教練一起看', '下次再測，看顏色往前走！'],
     tip: '小提醒', foot: '最重要的是：下次測試，和自己比！', refs: '參考研究：', page: (i, n) => `第 ${i} 張<br>共 ${n} 張`,
     L: '左', R: '右', M: '男', F: '女', times: '次', secs: '秒', last: '上次', same: '持平', est: '≈ 用研究平均值與標準差估算',
@@ -166,7 +189,7 @@ const TX = {
   'zh-Hans': { academy: '奕晋网球学院', dept: '体能与康复部门', slogan: '更强的身体，成就更好的网球表现！', title1: '体能测评', title2: '成果报告',
     sub: '和全世界同龄网球选手比一比', now: '本次测试', next: '下次测试', grp: '组别／姓名', zoneI: '和国际同龄选手比（成绩＋颜色）', zoneO: '其他数据（只记录成绩，下次和自己比）',
     legendT: '颜色代表什么？', legendD: '和国际研究里同年龄、同性别的青少年网球选手比一比，看看大约在哪个位置。',
-    howT: '怎么看？', howTime: '秒数　越少越好', howDist: '距离、高度、次数　越多越好', howNR: '这个年龄／性别没有适用的国际网球研究', tbc: '测法待确认', howTBC: '测法还在跟教练确认，先不评颜色（成绩照常记录）', howDash: '这次没有测',
+    howT: '怎么看？', howTime: '秒数　越少越好', howDist: '距离、高度、次数　越多越好', howNR: '这个年龄／性别没有适用的国际网球研究', tbc: '测法待确认', howTBC: '测法还在跟教练确认，先不评颜色（成绩照常记录）', howDash: '这次没有测', noColor: '没有颜色＝没有适用的国际研究或测法尚未确认，成绩照常记录。',
     stepT: '我的下一步', steps: ['找到自己的名字和颜色', '和教练一起看', '下次再测，看颜色往前走！'],
     tip: '小提醒', foot: '最重要的是：下次测试，和自己比！', refs: '参考研究：', page: (i, n) => `第 ${i} 张<br>共 ${n} 张`,
     L: '左', R: '右', M: '男', F: '女', times: '次', secs: '秒', last: '上次', same: '持平', est: '≈ 用研究平均值与标准差估算',
@@ -183,14 +206,48 @@ const DEF = { lang: 'zh-Hant', paper: 'A3', scope: 'all', bands: ['U14', 'U16', 
   items: null, intl: true, prev: false, stats: false, names: 'anon', title: '', next: '', groupBy: 'band' };
 let CFG = (function () { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (Q.get('lang') && TX[Q.get('lang')]) CFG.lang = Q.get('lang');
-CFG.names = CFG.names === 'full' ? 'full' : 'anon';   // 預設匿名（布告欄）
-const save = () => { try { const c = Object.assign({}, CFG); delete c.pids; localStorage.setItem(SKEY, JSON.stringify(c)); } catch (e) { /* 存不了沒關係 */ } };
+CFG.names = 'anon';   // 共用裝置每次開啟一律先用匿名代號
+const save = () => { try { const c = Object.assign({}, CFG); delete c.pids; delete c.names; localStorage.setItem(SKEY, JSON.stringify(c)); } catch (e) { /* 存不了沒關係 */ } };
 
 let ROUNDS = [], ROUND = Q.get('round') || '', DATA = null, LOADING = false, CAPS = null;
 
 // ───── 讀資料 ─────
 async function api(body) { return YJA.call(body); }
+let quickKey = '', roundRead = 0;
+function teamSwitchLabel() {
+  const el = document.getElementById('teamSwitch'), open = document.body.classList.contains('showSet');
+  el.setAttribute('aria-expanded', String(open));
+  el.textContent = CFG.lang === 'zh-Hans' ? (open ? '− 收起设置' : '＋ 筛选与打印设置') : (open ? '− 收起設定' : '＋ 篩選與列印設定');
+}
+function phoneRead(ps, ims, nm) {
+  const box = document.getElementById('quickRead');
+  const hans = CFG.lang === 'zh-Hans', t = T();
+  const nameMode = CFG.names === 'full' ? (hans ? '完整姓名 · 仅限内部' : '完整姓名 · 僅限內部') : (hans ? '匿名代号' : '匿名代號');
+  if (!ims.some(m => m.k === quickKey)) quickKey = ims[0].k;
+  box.innerHTML = `<h2 class="quickHead">${esc(DATA.round.name)}</h2>
+    <div class="quickSub">${esc(fmtDate(DATA.round.from,DATA.round.to))}<br>${ps.length} 人 · ${ims.length} ${hans?'项':'項'} · ${nameMode}</div>
+    <select id="quickMetric" aria-label="${hans?'查看测项':'查看測項'}">${ims.map(m=>`<option value="${esc(m.k)}" ${quickKey===m.k?'selected':''}>${esc(label(m))}</option>`).join('')}</select>
+    <div id="quickList" role="list" aria-live="polite"></div>
+    <div class="quickNote">${hans?'仅看本轮成绩。其他说明见下方打印预览。':'只看本輪成績。比較與說明請見下方列印預覽。'}</div>`;
+  const sel = document.getElementById('quickMetric');
+  function update() {
+    const m = ims.find(x=>x.k===sel.value);
+    if (!m) return;
+    quickKey = m.k;
+    document.getElementById('quickList').innerHTML = ps.map(p=>{
+      const line = (m.lr || [m.k]).map((k,i) => {
+        const value = num((p.values || {})[k]);
+        const tag = m.lr ? (i ? t.R : t.L) + ' ' : '';
+        return tag + (value == null ? '—' : esc(fmt(value,m.dec)) + '<small>' + esc(unitOf(m,p)) + '</small>');
+      }).join('　');
+      return `<div class="quickRec" role="listitem"><span>${nm(p)}</span><strong>${line}</strong></div>`;
+    }).join('');
+  }
+  sel.onchange = update; update();
+}
 async function boot() {
+  document.getElementById('teamSwitch').onclick = () => { document.body.classList.toggle('showSet'); teamSwitchLabel(); fit(); };
+  teamSwitchLabel();
   document.getElementById('bBack').onclick = () => { if (history.length > 1) history.back(); else location.href = 'app/'; };
   document.getElementById('bPrint').onclick = () => window.print();
   document.getElementById('bLang').onclick = () => { CFG.lang = CFG.lang === 'zh-Hant' ? 'zh-Hans' : 'zh-Hant'; save(); render(); };
@@ -206,9 +263,11 @@ async function boot() {
   await loadRound();
 }
 async function loadRound() {
+  const run = ++roundRead, roundId = ROUND;
+  CFG.names = 'anon';
   LOADING = true; DATA = null; renderSet(); state('<div class="spin"></div>讀取這一輪已確認的成績…');
   let d = null;
-  for (let i = 0; i < 2 && !d; i++) { try { d = await api({ action: 'rdTeam', roundId: ROUND }); } catch (e) { if (i) { LOADING = false; return state('連不到伺服器，請確認網路後重新整理。'); } await new Promise(r => setTimeout(r, 800)); } }
+  for (let i = 0; i < 2 && !d; i++) { try { d = await api({ action: 'rdTeam', roundId }); if (run !== roundRead) return; } catch (e) { if (run !== roundRead) return; if (i) { LOADING = false; return state('連不到伺服器，請確認網路後重新整理。'); } await new Promise(r => setTimeout(r, 800)); } }
   LOADING = false;
   if (d.needLogin) return state('<b>登入已過期</b><br>請回 App 重新登入後再打開。');
   if (d.error) return state(esc(d.error));
@@ -278,22 +337,36 @@ function protoTag(p, m) {   // 測法不同不比、不合併統計
   if (m.k === 'pullUp') return pullMode(p);
   return '';
 }
+// 12/25 共用比較：後台 ShareCalc 逐項找上次（同選手、不同場次、同項目、同標準），前端只顯示已確認的比較。
+function cmpItem(p, k) {
+  if (!p.cmp) return null;   // 沒有 v83 確認的逐項比較就只顯示本次。
+  const it = p.cmp.items || {};   // unmapped／error＝沒有可比的上次（不退回舊的 prev，避免用錯人的紀錄）
+  if (it[k]) return it[k];
+  if (k === 'pullUp') return it.pullUpReps || it.deadHang || it.legacyHang || null;
+  return null;
+}
+function cmpTxt(c, m, short) {
+  if (!c || c.kind !== 'comparable') return '';
+  const pv = num(c.prev); if (pv == null) return '';
+  const cls = c.dir === 'better' ? 'up' : c.dir === 'worse' ? 'dn' : '';
+  const pct = c.pct != null ? Math.abs(c.pct) : (num(c.curr) != null && pv ? Math.abs((num(c.curr) - pv) / pv * 100) : null);
+  const tail = cls ? (cls === 'up' ? '▲' : '▼') + (pct != null ? pct.toFixed(0) + '%' : '') : (c.dir === 'flat' ? T().same : '');
+  const tip = esc((c.prevDate || '') + (c.prevTestId ? ' ' + c.prevTestId : ''));
+  const dt = esc(`${T().last} ${fmt(pv, m.dec)}（${(c.prevDate || '') + (c.prevTestId ? '・' + c.prevTestId : '')}）`);   // 2026-12-25 點一下顯示（手機／平板）
+  if (short) return tail ? `<span class="pv1" title="${T().last} ${fmt(pv, m.dec)}　${tip}" data-tip="${dt}"><em class="${cls}">${tail}</em></span>` : '';   // 左右側：只放箭頭，上次數字放滑鼠提示（避免一格擠成四行）
+  return `<span class="pv1" title="${tip}" data-tip="${dt}">${T().last} ${fmt(pv, m.dec)}${tail ? ` <em class="${cls}">${tail}</em>` : ''}</span>`;
+}
 function prevTxt(p, k, m) {
-  if (!CFG.prev || !p.prev) return '';
-  const pv = num(p.prev.values[k]), cv = num(p.values[k]);
-  if (pv == null || cv == null || !pv) return '';
-  if (m.cat === 'throw' && num((p.prev.proto || {}).mbWeight) !== num((p.proto || {}).mbWeight)) return '';   // 球重不同不比
-  if (m.k === 'pullUp' && (p.prev.proto || {}).pullUpMode && (p.prev.proto || {}).pullUpMode !== (p.proto || {}).pullUpMode) return '';
-  const pct = (cv - pv) / Math.abs(pv) * 100 * (m.low ? -1 : 1);
-  const c = Math.abs(pct) < 1 ? '' : pct > 0 ? 'up' : 'dn';
-  return `<span class="pv1">${T().last} ${fmt(pv, m.dec)} <em class="${c}">${c ? (c === 'up' ? '▲' : '▼') + Math.abs(pct).toFixed(0) + '%' : T().same}</em></span>`;
+  if (!CFG.prev) return '';
+  return cmpTxt(cmpItem(p, k), m);
 }
 function cell(p, m, inIntl) {
   const t = T();
   if (m.lr) {
     const [kl, kr] = m.lr, l = num(p.values[kl]), r = num(p.values[kr]);
     if (l == null && r == null) return '<span class="dash">—</span>';
-    return `<div class="lr">${l != null ? `<div><i>${t.L}</i>${fmt(l, m.dec)}</div>` : ''}${r != null ? `<div><i>${t.R}</i>${fmt(r, m.dec)}</div>` : ''}</div>`;
+    const pl = CFG.prev && p.cmp ? cmpTxt(cmpItem(p, kl), m, 1) : '', pr = CFG.prev && p.cmp ? cmpTxt(cmpItem(p, kr), m, 1) : '';   // 12/25 左右各自比上次
+    return `<div class="lr">${l != null ? `<div><i>${t.L}</i>${fmt(l, m.dec)}${pl}</div>` : ''}${r != null ? `<div><i>${t.R}</i>${fmt(r, m.dec)}${pr}</div>` : ''}</div>`;
   }
   const v = num(p.values[m.k]);
   if (v == null) return '<span class="dash">—</span>';
@@ -301,8 +374,8 @@ function cell(p, m, inIntl) {
   let tail = '';
   if (inIntl) {
     const g = NZ.rate(m.k, v, p.sx, p.age);
-    const wy = g ? null : NZ.why(m.k, p.sx, p.age, CFG.lang);
-    tail = g ? `<span class="pill" style="background:${TIER_COL[g.tier]}" title="${g.label}"></span>` : `<span class="nr${wy && wy.code === 'proto' ? ' tbc' : ''}">${wy && wy.code === 'proto' ? t.tbc : NZ.TIER[CFG.lang][4]}</span>`;
+    // 12/25 馬克：海報不顯示「測法待確認」「無對照」字樣；沒有適用常模或測法未確認＝不上顏色（NZ.why 資料保留在 yj-norms.js）
+    tail = g ? `<span class="pill" style="background:${TIER_COL[g.tier]}" title="${g.label}"></span>` : '';
   }
   return `<span class="v">${fmt(v, m.dec)}${u}</span>${tail}${prevTxt(p, m.k, m)}`;
 }
@@ -313,6 +386,7 @@ function bandLabel(b) { const t = T(); return { U14: t.u14, U16: t.u16, U18: t.u
 function bandName(b) { return b === '?' ? '—' : b; }
 
 function render() {
+  teamSwitchLabel();
   document.body.classList.toggle('hans', CFG.lang === 'zh-Hans');
   document.getElementById('bLang').textContent = CFG.lang === 'zh-Hans' ? '繁體' : '简体';
   renderSet();
@@ -372,11 +446,12 @@ function render() {
         ${iz.length ? `<div class="card"><h4>📊 ${t.legendT}</h4><div>${t.legendD}</div>
           ${[0, 1, 2, 3].map(i => `<div class="lg"><i style="background:${TIER_COL[i]}"></i><div><b>${NZ.TIER[CFG.lang][i]}</b><small>${NZ.TIER_RANGE[CFG.lang][i]}</small></div></div>`).join('')}
           <div class="nt">${NZ.NOTE[CFG.lang]}</div></div>` : ''}
-        <div class="card"><h4>🔍 ${t.howT}</h4><div>⏱ ${t.howTime}</div><div>↑ ${t.howDist}</div>${iz.length ? `<div><span class="nr">${NZ.TIER[CFG.lang][4]}</span> ${t.howNR}</div>` : ''}${iz.length ? `<div><span class="nr tbc">${t.tbc}</span> ${t.howTBC}</div>` : ''}<div><span class="dash">—</span>　${t.howDash}</div>${anyEst ? `<div class="nt">${t.est}</div>` : ''}</div>
+        <div class="card"><h4>🔍 ${t.howT}</h4><div>⏱ ${t.howTime}</div><div>↑ ${t.howDist}</div>${iz.length ? `<div class="nt">${t.noColor}</div>` : ''}<div><span class="dash">—</span>　${t.howDash}</div>${anyEst ? `<div class="nt">${t.est}</div>` : ''}</div>
         <div class="card"><h4>🏅 ${t.stepT}</h4>${t.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join('')}</div></div>` : '';
     return pageWrap(P, fs, rowH, `${top}<div class="body">${side}<div class="tw"><table class="t">${colg}${thead}<tbody>${body}</tbody></table></div></div>`, pi + 1, N, refs);
   }).join('') + sPages.map((rs, si) => pageWrap(P, fs, rowH, `<div class="hd2"><b>${t.statsT}</b><span>${esc(dNow)}</span></div><div class="body"><div class="tw"><table class="st">${SB.head}<tbody>${rs.join('')}</tbody></table></div></div>`, pages.length + si + 1, N, refs)).join('');
-  document.getElementById('pv').innerHTML = `<div class="pages" id="pages">${html}</div>`;
+  document.getElementById('pv').innerHTML = `<section id="quickRead"></section><div class="pages" id="pages">${html}</div>`;
+  phoneRead(ps, ims, nm);
   fit();
   // 量實際高度：每頁能放幾列（第 1 頁有大標題）。跟估計不同就再排一次（只會多排一次）
   if (!(CAPS && CAPS.sig === sig)) {
@@ -445,9 +520,10 @@ function buildStats(ps, ims) {
           if (allSame) { const d = mean - ns[0].mean; gap = `${d > 0 ? '+' : ''}${d.toFixed(m.dec)}（${ns[0].mean}）`; }
         }
         let imp = '';
-        const pairs = arr.filter(p => p.prev && num(p.prev.values[k]) != null && (m.cat !== 'throw' || num((p.prev.proto || {}).mbWeight) === num((p.proto || {}).mbWeight)));
+        const pairs = arr.filter(p => { const c = cmpItem(p, k); return c && c.kind === 'comparable' && num(c.prev) != null && num(p.values[k]) != null; });
+        const pvOf = p => num(cmpItem(p, k).prev);
         if (pairs.length >= 2) {
-          const d = pairs.reduce((a, p) => a + (num(p.values[k]) - num(p.prev.values[k])), 0) / pairs.length;
+          const d = pairs.reduce((a, p) => a + (num(p.values[k]) - pvOf(p)), 0) / pairs.length;
           const better = m.low ? d < 0 : d > 0;
           imp = `${d > 0 ? '+' : ''}${d.toFixed(m.dec)}（${pairs.length} 人）${Math.abs(d) > 0 ? (better ? ' ▲' : ' ▼') : ''}`;
         }
@@ -507,5 +583,9 @@ function renderSet() {
 
 boot();
 </script>
+<!-- 2026-12-25 上次成績日期：手機／平板點一下就看得到（不只靠滑鼠懸停）；列印不顯示 -->
+<style>[data-tip]{cursor:pointer;text-decoration:underline dotted rgba(60,74,66,.45);text-underline-offset:2px}#yjTip{position:fixed;z-index:9999;max-width:min(300px,92vw);background:#1F2A24;color:#fff;font-size:13px;line-height:1.4;padding:7px 10px;border-radius:7px;box-shadow:0 3px 12px rgba(0,0,0,.25);display:none}@media print{#yjTip{display:none!important}[data-tip]{text-decoration:none}}</style>
+<script>(function(){var tip,tm;function show(el){if(!tip){tip=document.createElement('div');tip.id='yjTip';tip.setAttribute('role','status');document.body.appendChild(tip);}tip.textContent=el.getAttribute('data-tip');tip.style.display='block';var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x=Math.min(Math.max(8,r.left+r.width/2-w/2),window.innerWidth-w-8),y=r.top-h-8;if(y<8)y=r.bottom+8;tip.style.left=x+'px';tip.style.top=y+'px';clearTimeout(tm);tm=setTimeout(function(){tip.style.display='none';},5000);}
+document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;if(el){show(el);return;}if(tip)tip.style.display='none';});document.addEventListener('scroll',function(){if(tip)tip.style.display='none';},true);})();</script>
 </body>
 </html>

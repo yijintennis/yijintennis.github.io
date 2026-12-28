@@ -192,6 +192,14 @@ body.mob{background:var(--bg)}
 body.mob .ctl{width:auto;margin:12px}
 body.mob .tiles,body.mob .cols2{flex-direction:column}
 body.mob .ln{width:auto;flex:1}body.mob .lb{display:none}
+#p1Switch{display:none}
+@media screen and (max-width:1100px){
+  body.mob #p1Switch{display:block;cursor:pointer;width:calc(100% - 24px);margin:12px 12px 0;min-height:46px;padding:10px 14px;font:700 15px/1.5 sans-serif;color:#163e30;text-align:left;border:1px solid #c6dace;border-radius:12px;background:white}
+  body.mob #p1Switch[aria-expanded=false]+#p1Ctl{display:none}
+  body.mob .bar{gap:5px;padding:8px}
+  body.mob .bar a,body.mob .bar button {padding:8px 9px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  body.mob .ctl label{min-height:42px}
+}
 @media print{
   html,body{background:#fff}
   .pg{width:297mm!important;height:210mm!important}
@@ -240,14 +248,14 @@ const T = {
     howNoIntl: 'No international tennis reference applies yet (age outside the studies, or the test method is still being confirmed), so results are recorded as an individual baseline.',
     tiers: [['Excellent', '≥ 75th percentile'], ['Above avg.', '50th–74th percentile'], ['Average', '25th–49th percentile'], ['Focus area', '&lt; 25th percentile']],
     marker: '= athlete’s position (right = better)', bandNote: 'Colour bands indicate estimated percentile ranges; they are not pass/fail criteria or a world ranking.',
-    pvLast: 'Last', pvUp: 'better', pvDown: 'lower', pvSame: 'same', addNotePrev: d => `No reliable international reference; compared with this athlete’s previous test (${d}).`,
+    pvLast: 'Last', pvUp: 'better', pvDown: 'lower', pvSame: 'same', addNotePrev: d => `No reliable international reference; compared with this athlete’s previous test (${d}).`, addNotePrevC: d => `No reliable international reference; each item is compared with this athlete’s most recent earlier result for that item (latest: ${d}).`,
     addTitle: 'Additional Test Results', addNote: 'No validated international reference data available; recorded as an individual baseline for re-assessment.', addNone: 'No additional tests recorded.',
     age: 'Age', height: 'Height', mass: 'Body mass', hand: 'Dominant hand', yrs: 'yrs', male: 'Male', female: 'Female',
     hands: { '右手': 'Right', '左手': 'Left', '雙手': 'Both' },
     glance: 'At a Glance', strengths: 'Strengths', priority: 'Development priority', injury: 'Injury-risk considerations',
     strengthsText: (l, ex) => `${l}: <em>${ex ? 'excellent' : 'above average'}</em>.`, strengthsNone: 'No key test above the age-group average yet — this report sets the baseline.',
     priorityText: (d, l) => `${d} — ${l}.`, priorityNone: 'All key tests are at or above the age-group average — maintain and keep building.',
-    injuryNone: 'No large asymmetry or mobility restriction found.', injSuffix: '.',
+    injuryMissing: 'Insufficient data to assess symmetry or mobility.', injuryNone: 'No alert in the available items.', injSuffix: '.',
     keyTitle: 'Key Performance Tests', keySub: 'vs. international age-matched junior tennis players',
     thTest: 'Test', thRes: 'Result', thPos: 'Position vs. age-matched players', thInt: 'Interpretation',
     zl: ['Focus', 'Average', 'Above avg.', 'Excellent'],
@@ -257,7 +265,7 @@ const T = {
     baseTitle: 'Test Results', baseSub: 'individual baseline — compare with your next assessment',
     noIntlStrength: 'No international tennis reference applies yet (age outside the studies, or the test method is still being confirmed), so this session is the athlete’s personal baseline.',
     noIntlPriority: l => l ? `Coach’s focus for the next block: ${l}.` : 'Re-test the same items next time and compare against this baseline.',
-    limbTitle: 'Limb Symmetry &amp; Injury Prevention', limbNone: 'No left/right tests recorded in this session.',
+    limbTitle: 'Limb Symmetry &amp; Injury Prevention', limbNone: 'No comparable bilateral results to display.',
     sym: ['Symmetrical', 'Mild asymmetry', 'Large asymmetry'],
     asymLine: (p, side, ratio, lower) => lower ? `Asymmetry ${p}% — ${side} ${ratio}× longer than the other side (lower = better).` : `Asymmetry ${p}% — ${side} side ${p}% lower (higher = better).`,
     left: 'left', right: 'right', L: 'L', R: 'R',
@@ -298,14 +306,14 @@ const T = {
     howNoIntl: '目前沒有可以直接比較的國際網球研究（年齡不在研究範圍，或測法還在跟教練確認），成績先記錄下來，下次和自己比。',
     tiers: [['領先', '國際同齡的前 25%'], ['中上', '比一半以上的人好'], ['中間', '接近平均'], ['加油區', '最有進步空間']],
     marker: '＝孩子的位置，越往右越好', bandNote: '顏色只代表大約的位置，不是合格或不合格，也不是世界排名。',
-    pvLast: '上次', pvUp: '進步', pvDown: '下降', pvSame: '持平', addNotePrev: d => `這些項目沒有可靠的國際對照，所以跟自己上次（${d}）比。`,
+    pvLast: '上次', pvUp: '進步', pvDown: '下降', pvSame: '持平', addNotePrev: d => `這些項目沒有可靠的國際對照，所以跟自己上次（${d}）比。`, addNotePrevC: d => `這些項目沒有可靠的國際對照，所以每一項跟自己這一項最近一次的成績比（最近一次：${d}）。`,
     addTitle: '其他測試成績', addNote: '這些項目沒有可靠的國際對照，先記錄下來，下次和自己比。', addNone: '這次沒有其他測試項目。',
     age: '年齡', height: '身高', mass: '體重', hand: '慣用手', yrs: '歲', male: '男', female: '女',
     hands: { '右手': '右手', '左手': '左手', '雙手': '雙手' },
     glance: '一眼看懂', strengths: '表現好的', priority: '下一步加油', injury: '需要注意',
     strengthsText: (l, ex) => `${l}都在<em>${ex ? '國際同齡前 25%' : '國際同齡平均以上'}</em>。`, strengthsNone: '目前還沒有項目超過國際同齡平均，這次的成績就是起點。',
     priorityText: (d, l) => `${d}（${l}）是目前最有進步空間的能力。`, priorityNone: '主要項目都在國際同齡平均以上，保持下去、繼續累積。',
-    injuryNone: '這次沒有發現明顯的左右差或關節活動受限。', injSuffix: '，和受傷預防有關。',
+    injuryMissing: '本次可用資料不足，暫不判讀左右差與活動度。', injuryNone: '已列出的測項沒有明顯警示。', injSuffix: '，和受傷預防有關。',
     keyTitle: '主要測試成績', keySub: '和國際同齡網球選手比',
     thTest: '測試項目', thRes: '本次成績', thPos: '在國際同齡選手中的位置', thInt: '白話解讀',
     zl: ['加油區', '中間', '中上', '領先'],
@@ -315,7 +323,7 @@ const T = {
     baseTitle: '本次測試成績', baseSub: '個人基準：下次檢測和自己比',
     noIntlStrength: '目前沒有可以直接比較的國際網球研究（年齡不在研究範圍，或測法還在跟教練確認），這次的成績就是孩子自己的起點。',
     noIntlPriority: l => l ? `教練建議下一階段的重點：${l}。` : '下次測同樣的項目，和這次的成績比一比。',
-    limbTitle: '左右平衡 · 受傷預防', limbNone: '這次沒有測左右兩側的項目。',
+    limbTitle: '左右平衡 · 受傷預防', limbNone: '本頁沒有可供左右比較的完整紀錄。',
     sym: ['左右平衡', '有點差距', '差距大'],
     asymLine: (p, side, ratio, lower) => lower ? `左右差 ${p}%：${side}需要的時間是另一側的 ${ratio} 倍（越短越穩）。` : `左右差 ${p}%：${side}比另一側少 ${p}%（越高越好）。`,
     left: '左側', right: '右側', L: '左', R: '右',
@@ -557,14 +565,7 @@ async function load() {
   // 2026-12-03：抓同一位球員「上一次」的檢測，報告每項旁邊寫上次成績＋進步多少（抓不到就照舊）
   const trP = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reportTraining', token: TK, testId: d.testId || testId }) })
     .then(r => r.json()).then(x => (x && x.window ? x : null)).catch(() => null);   // 2026-12-03 第 2 頁（後台還沒裝就沒有）
-  try {
-    const cur = String((d.round && d.round.from) || d.rec.testDate || '');   // 跨日：上次＝這一輪開始之前，不拿同一輪前一天
-    const prev = (d.history || []).filter(h => h.testDate && h.testDate < cur).sort((a, b) => a.testDate < b.testDate ? 1 : -1)[0];
-    if (prev) {
-      const pr2 = await YJA.get({ action: 'loadRecord', testId: prev.testId });
-      if (pr2 && pr2.rec) d.prevRec = pr2.rec;
-    }
-  } catch (e) { /* 沒有上一次就不比 */ }
+  // 僅顯示 v83 回傳的逐項比較。不依舊歷史自行選另一筆。
   d.training = await trP;
   const ph = await phP; if (ph !== PHOTO) { PHOTO = ph; if (cached) render(); }
   if (RC) RC.put(d);
@@ -580,10 +581,11 @@ function build(d) {
   const u = k => UNIT[k][zh ? 'zh' : 'en'];
   const bd = parseDate(rec.birthday), td = parseDate(rec.testDate);
   const ageY = bd && td ? (td - bd) / (365.2425 * 864e5) : (num(d.age) || null);
-  const sex = rec.gender === '女' ? 'Female' : 'Male';
+  const rawSex = String(rec.gender || '').trim().toLowerCase();
+  const sx = ['女','f','female'].includes(rawSex) ? 'F' : ['男','m','male'].includes(rawSex) ? 'M' : '';
   const grp = ageY == null ? null : ageY < 14 ? 'U14' : ageY < 16 ? 'U16' : 'U18';
   // 2026-12-22 v4：能不能比由每筆研究資料自己判斷（年齡、性別、測法），不再整體用年齡擋
-  const sx = sex === 'Female' ? 'F' : 'M', nm = k => YJNorms.lookup(k, sx, ageY);
+  const nm = k => sx && ageY > 0 ? YJNorms.lookup(k, sx, ageY) : null;
 
   // 主要測試（有國際常模的）
   const KEY = [
@@ -594,18 +596,30 @@ function build(d) {
     { k: 'ift', v: num(rec.IFT30_15), unit: 'kmh', low: false, n: nm('IFT30_15'), icon: 'heart', dom: 'aero' }
   ];
   // 上次成績比較（2026-12-03）：差 1% 以內算持平；時間類越少越好
-  const P = d.prevRec || null;
-  const pDate = P ? parseDate(P.testDate) : null;
-  const mbSame = !P || !num(P.mbWeight) || !num(rec.mbWeight) || num(P.mbWeight) === num(rec.mbWeight);
+  const C = d.cmp?.items || {};
+  const P = null;   // 不使用舊快取的 prevRec
+  const cDates = C ? Object.keys(C).map(k => C[k]).filter(c => c && c.kind === 'comparable' && c.prevDate).map(c => String(c.prevDate)).sort() : [];
+  const pDate = C ? (cDates.length ? parseDate(cDates[cDates.length - 1]) : null) : (P ? parseDate(P.testDate) : null);
+  const mbSame = C ? true : (!P || !num(P.mbWeight) || !num(rec.mbWeight) || num(P.mbWeight) === num(rec.mbWeight));
+  const cOf = k => !C ? null : (C[k] || (k === 'pullUp' ? (C.pullUpReps || C.deadHang || C.legacyHang) : null) || null);
+  const cEm = c => { const cl = c.dir === 'better' ? 'up' : c.dir === 'worse' ? 'dn' : 'eq'; const pc = c.pct != null ? Math.abs(c.pct).toFixed(1) + '%' : '';
+    return c.dir === 'na' ? '' : `<em class="${cl}">${cl === 'eq' ? t.pvSame : (cl === 'up' ? '▲ ' + t.pvUp : '▼ ' + t.pvDown) + ' ' + pc}</em>`; };
+  const pvC = k => { const c = cOf(k); if (!c || c.kind !== 'comparable' || num(c.prev) == null) return '';
+    return `<span class="pv" title="${esc((c.prevDate || '') + (c.prevTestId ? ' ' + c.prevTestId : ''))}" data-tip="${dtip(c)}">${t.pvLast} ${fmtN(num(c.prev))}${cEm(c)}</span>`; };
+  const dtip = c => esc(`${t.pvLast} ${fmtN(num(c.prev))}（${(c.prevDate || '') + (c.prevTestId ? '・' + c.prevTestId : '')}）`);   // 2026-12-25 點一下顯示上次日期（手機／平板）
+  const pvCLR = (fL, fR) => { const a = cOf(fL), b = cOf(fR), ok = c => c && c.kind === 'comparable' && num(c.prev) != null;
+    if (!ok(a) && !ok(b)) return '';
+    return `<span class="pv">${t.pvLast} ${ok(a) ? `<span data-tip="${t.L} ${dtip(a)}">${t.L} ${fmtN(num(a.prev))}${cEm(a)}</span>` : ''}${ok(a) && ok(b) ? '　' : ''}${ok(b) ? `<span data-tip="${t.R} ${dtip(b)}">${t.R} ${fmtN(num(b.prev))}${cEm(b)}</span>` : ''}</span>`; };
   const pv = (cur, prev, low, prevTxt) => {
     if (cur == null || prev == null || !prev) return '';
     const pct = (cur - prev) / Math.abs(prev) * 100 * (low ? -1 : 1);
     const c = Math.abs(pct) < 1 ? 'eq' : pct > 0 ? 'up' : 'dn';
     return `<span class="pv">${t.pvLast} ${prevTxt}<em class="${c}">${c === 'eq' ? t.pvSame : (c === 'up' ? '▲ ' + t.pvUp : '▼ ' + t.pvDown) + ' ' + Math.abs(pct).toFixed(1) + '%'}</em></span>`;
   };
-  const pv1 = (field, cur, low) => P ? pv(num(cur), num(P[field]), low, fmtN(num(P[field]))) : '';
+  const pv1 = (field, cur, low) => C ? pvC(field) : P ? pv(num(cur), num(P[field]), low, fmtN(num(P[field]))) : '';
   const avg2 = (a, b) => { a = num(a); b = num(b); return a != null && b != null ? (a + b) / 2 : (a != null ? a : b); };
   const pvLR = (fL, fR, curL, curR, low) => {
+    if (C) return pvCLR(fL, fR);   // 12/25 左右各自比
     if (!P) return '';
     const pl = num(P[fL]), pr_ = num(P[fR]);
     if (pl == null && pr_ == null) return '';
@@ -662,7 +676,7 @@ function build(d) {
   add1('jump', N.hop, rec.hop10_5, 'none', '', 'hop10_5', false);
   if (rec.pullUp && !hid('pullUp', N.pullUp)) {
     const samePU = P && P.pullUp && (!P.pullUpUnit || !rec.pullUpUnit || String(P.pullUpUnit) === String(rec.pullUpUnit));
-    extra.push({ icon: 'str', name: N.pullUp, val: esc(rec.pullUp), unit: esc(rec.pullUpUnit || ''), pv: samePU ? pv(num(String(rec.pullUp).replace(/[^\d.]/g, '')), num(String(P.pullUp || '').replace(/[^\d.]/g, '')), false, esc(P.pullUp)) : '' });
+    extra.push({ icon: 'str', name: N.pullUp, val: esc(rec.pullUp), unit: esc(rec.pullUpUnit || ''), pv: C ? pvC('pullUp') : samePU ? pv(num(String(rec.pullUp).replace(/[^\d.]/g, '')), num(String(P.pullUp || '').replace(/[^\d.]/g, '')), false, esc(P.pullUp)) : '' });
   }
 
   // 左右平衡
@@ -700,7 +714,7 @@ function build(d) {
     const m = mob[id]; if (!m) return null;
     if ('v' in m && m.v) return m.v === 'fail' ? 'one' : m.v === 'pass' ? 'ok' : null;
     const fl = m.L === 'fail', fr = m.R === 'fail';
-    if (!m.L && !m.R) return null;
+    if (!fl && !fr && (m.L !== 'pass' || m.R !== 'pass')) return null;
     return fl && fr ? 'both' : fl ? 'L' : fr ? 'R' : 'ok';
   };
   const mobLabel = s => ({ both: t.mobBoth, L: t.mobL, R: t.mobR, ok: t.mobOk, one: t.mobOne })[s];
@@ -729,14 +743,14 @@ function build(d) {
   const capFirst = s => zh ? s : s.charAt(0).toUpperCase() + s.slice(1);
   const KM0 = { sprint10m: N.short.s10, avg515: N.agility, spiderRun: N.spider, cmjHeight: N.cmjArm, broadJump: N.short.broad, lateralAvg: N.lateral, landAvg: N.land, nkgAvg: N.force, djAvg: N.dj, rThrowAvg: N.rot, servingThrow: N.serveThrow, IFT30_15: N.short.ift, gripStrength: N.grip, serveSpeed: N.serveSpeed, hop10_5: N.hop };
   if (!key.length) priorityHTML = t.noIntlPriority(t.join((rec.keyMetrics || []).map(k => KM0[k]).filter(Boolean).slice(0, 3)));
-  const injuryHTML = injuries.length ? capFirst(zh ? injuries.join('；') : injuries.join('; ')) + t.injSuffix : t.injuryNone;
+  const injuryHTML = injuries.length ? capFirst(zh ? injuries.join('；') : injuries.join('; ')) + t.injSuffix : (limbs.length ? t.injuryNone : t.injuryMissing);
 
   // 2026-11-25 沒有國際對照（未滿 12 歲等）→ 用學院同組別 PR（後台 peerMetrics，人數不夠的不比）畫色條
   const ACAD = [['sprint10m', N.s10[0], 'run'], ['broadJump', N.broad[0], 'jump'], ['cmjHeight', N.cmjArm, 'jump'], ['avg515', N.agility, 'agi'],
     ['IFT30_15', N.ift[0], 'heart'], ['rThrowAvg', N.rot, 'str'], ['servingThrow', N.serveThrow, 'str'], ['lateralAvg', N.lateral, 'jump'],
     ['spiderRun', N.spider, 'agi'], ['gripStrength', N.grip, 'str']];
   const acad = [];
-  if (!key.length) {
+  if (!key.length && sx && ageY > 0) {
     const pm = {}; (d.peerMetrics || []).forEach(m => { pm[m.id] = m; });
     ACAD.forEach(([id, name, icon]) => {
       const m = pm[id], e = extra.find(o => o.pid === id);
@@ -770,7 +784,7 @@ function build(d) {
   const KM = { sprint10m: N.short.s10, avg515: N.agility, spiderRun: N.spider, cmjHeight: N.cmjArm, broadJump: N.short.broad, lateralAvg: N.lateral, landAvg: N.land, nkgAvg: N.force, djAvg: N.dj, rThrowAvg: N.rot, servingThrow: N.serveThrow, IFT30_15: N.short.ift, gripStrength: N.grip, serveSpeed: N.serveSpeed, hop10_5: N.hop };
   let re = (rec.keyMetrics || []).map(k => KM[k]).filter(Boolean);
   if (!re.length) {
-    limbs.filter(x => x.lv === 2).forEach(x => re.push(x.name));
+    if (p1Of().sec.limb !== false) limbs.filter(x => x.lv === 2).forEach(x => re.push(x.name));
     weak.forEach(x => re.push(N.short[x.k]));
   }
   re = [...new Set(re)].slice(0, 3);
@@ -782,10 +796,10 @@ function build(d) {
   const name = String(rec.playerName || '').trim();
   const ini = (name.match(/[A-Za-z]/) ? name.match(/[A-Za-z]/)[0].toUpperCase() : name.charAt(0)) || '·';
   const grpLabel = ageY == null ? '' : ageY < 12 ? 'U12' : ageY < 14 ? 'U14' : ageY < 16 ? 'U16' : ageY < 18 ? 'U18' : (zh ? '18+' : '18+');
-  const sexLabel = sex === 'Male' ? t.male : t.female;
+  const sexLabel = sx === 'F' ? t.female : sx === 'M' ? t.male : '—';
   const hand = t.hands[rec.dominantHand] || esc(rec.dominantHand || '—');
 
-  return { items, prevDate: pDate, hasPrev: !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK: key.length > 0, u, acad, notes };
+  return { items, prevDate: pDate, perItem: !!C, hasPrev: C ? cDates.length > 0 : !!P, rec, ageY, grpLabel, sexLabel, hand, name, ini, season, year, key, extra, limbs, strengthsHTML, priorityHTML, injuryHTML, re, td, intlOK: key.length > 0, u, acad, notes };
 }
 
 // 2026-12-19 跨日檢測：報告上標明「這一份由哪幾天組成」
@@ -851,7 +865,7 @@ function render() {
    ${baseMode ? '' : `${(acadMode ? t.acadTiers : t.tiers).map((x, i) => `<div class="tier"><span class="blk ${TIER_CLS[i]}"></span><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}
    <div class="mk"><i></i>${t.marker}</div>
    <p class="tn">${t.bandNote}</p>`}</div>
-  ${baseMode ? '' : `<div class="box ob${asideExtra.length > 11 ? ' dense' : ''}"><h3>${IC.bar}${t.addTitle}</h3><p class="tn">${b.hasPrev && b.prevDate ? t.addNotePrev(`${b.prevDate.getFullYear()}/${b.prevDate.getMonth() + 1}/${b.prevDate.getDate()}`) : t.addNote}</p>${asideExtra.length ? asideExtra.map(o => oRow(o)).join('') : `<p class="tn">${t.addNone}</p>`}</div>`}
+  ${baseMode ? '' : `<div class="box ob${asideExtra.length > 11 ? ' dense' : ''}"><h3>${IC.bar}${t.addTitle}</h3><p class="tn">${b.hasPrev && b.prevDate ? (b.perItem ? t.addNotePrevC : t.addNotePrev)(`${b.prevDate.getFullYear()}/${b.prevDate.getMonth() + 1}/${b.prevDate.getDate()}`) : t.addNote}</p>${asideExtra.length ? asideExtra.map(o => oRow(o)).join('') : `<p class="tn">${t.addNone}</p>`}</div>`}
  </aside>`}
  <div class="right">
   <div class="top">
@@ -861,7 +875,7 @@ function render() {
    ${SEC.glance === false ? '' : `<div class="glance"><h2>${t.glance}</h2>
     <div class="g good">${IC.up}<div><b>${t.strengths}</b>${b.strengthsHTML}</div></div>
     <div class="g work">${IC.target}<div><b>${t.priority}</b>${b.priorityHTML}</div></div>
-    <div class="g care">${IC.shield}<div><b>${t.injury}</b>${esc(b.injuryHTML).replace(/&lt;(\/?sub)&gt;/g, '<$1>')}</div></div></div>`}
+    ${SEC.limb === false ? '' : `<div class="g care">${IC.shield}<div><b>${t.injury}</b>${esc(b.injuryHTML).replace(/&lt;(\/?sub)&gt;/g, '<$1>')}</div></div>`}</div>`}
   </div>
   ${baseMode ? `<div class="card base"><h3>${IC.bar}${t.baseTitle}<small>${t.baseSub}</small></h3><div class="bgrid">${extraRows}</div>${notesHTML}</div>` : `<div class="card"><h3>${ic('run', 'h')}${t.keyTitle}<small>${acadMode ? t.acadSub : t.keySub}</small></h3>
    ${b.key.length || acadMode ? `<table><thead><tr><th>${t.thTest}</th><th>${t.thRes}</th><th>${acadMode ? t.acadThPos : t.thPos}</th><th>${t.thInt}</th></tr></thead><tbody>${acadMode ? acadRows : keyRows}</tbody></table>` : `<div class="empty-key">${t.keyNone}</div>`}${notesHTML}</div>`}
@@ -887,13 +901,16 @@ function p1Of() {
   return { hide: Array.isArray(x.hide) ? x.hide : [], sec: x.sec && typeof x.sec === 'object' ? x.sec : {} };
 }
 function p1Set(fn) { if (!TRS) TRS = {}; const x = p1Of(); fn(x); TRS.p1 = { hide: [...new Set(x.hide)], sec: x.sec }; render(); }
+let p1Open = false;
 function p1Ctl(b) {
   const t = T[lang], x = p1Of(), hide = new Set(x.hide);
   const canSave = !!(DATA && DATA.training);
   const items = b.items.map(o => `<label><input type="checkbox" data-p1i="${esc(o.hk)}" ${hide.has(o.hk) ? '' : 'checked'}> ${o.name}</label>`).join('');
   const secs = P1_SECS.map(k => `<label><input type="checkbox" data-p1s="${k}" ${x.sec[k] === false ? '' : 'checked'}> ${t.p1Sec[k]}</label>`).join('');
   const nh = b.items.filter(o => hide.has(o.hk)).length;
-  return `<div class="ctl" id="p1Ctl"><b>${t.p1Title}${nh ? `<small class="p1n">　${t.p1Hidden(nh)}</small>` : ''}</b>
+  const caption = lang==='en' ? 'Report settings' : lang==='zh-Hans' ? '显示项目与打印设置' : '顯示項目與列印設定';
+  const count = nh ? ' · ' + esc(t.p1Hidden(nh)) : '';
+  return `<button id="p1Switch" type="button" aria-controls="p1Ctl" aria-expanded="${p1Open}"><span>${p1Open ? '−' : '＋'}</span> ${caption}${count}</button><div class="ctl" id="p1Ctl"><b>${t.p1Title}${nh ? `<small class="p1n">　${t.p1Hidden(nh)}</small>` : ''}</b>
     <div class="p1h">${t.p1Items}<span><a href="javascript:void 0" data-p1a="1">${t.p1All}</a>・<a href="javascript:void 0" data-p1a="0">${t.p1None}</a></span></div>
     <div class="opts">${items}</div>
     <div class="p1h">${t.p1Secs}</div><div class="opts">${secs}</div>
@@ -901,6 +918,12 @@ function p1Ctl(b) {
     <p class="hint">${t.p1Hint}</p></div>`;
 }
 function bindP1Ctl() {
+  const btn = document.getElementById('p1Switch');
+  if (btn) btn.onclick = () => {
+    p1Open = !p1Open;
+    btn.setAttribute('aria-expanded',String(p1Open));
+    btn.firstElementChild.textContent = p1Open ? '−' : '＋';
+  };
   const box = document.getElementById('p1Ctl');
   if (!box) return;
   box.querySelectorAll('[data-p1i]').forEach(el => el.addEventListener('change', () => p1Set(x => {
@@ -1032,5 +1055,9 @@ document.getElementById('backBtn').addEventListener('click', e => {
 window.load = load;
 load();
 </script>
+<!-- 2026-12-25 上次成績日期：手機／平板點一下就看得到（不只靠滑鼠懸停）；列印不顯示 -->
+<style>[data-tip]{cursor:pointer;text-decoration:underline dotted rgba(60,74,66,.45);text-underline-offset:2px}#yjTip{position:fixed;z-index:9999;max-width:min(300px,92vw);background:#1F2A24;color:#fff;font-size:13px;line-height:1.4;padding:7px 10px;border-radius:7px;box-shadow:0 3px 12px rgba(0,0,0,.25);display:none}@media print{#yjTip{display:none!important}[data-tip]{text-decoration:none}}</style>
+<script>(function(){var tip,tm;function show(el){if(!tip){tip=document.createElement('div');tip.id='yjTip';tip.setAttribute('role','status');document.body.appendChild(tip);}tip.textContent=el.getAttribute('data-tip');tip.style.display='block';var r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x=Math.min(Math.max(8,r.left+r.width/2-w/2),window.innerWidth-w-8),y=r.top-h-8;if(y<8)y=r.bottom+8;tip.style.left=x+'px';tip.style.top=y+'px';clearTimeout(tm);tm=setTimeout(function(){tip.style.display='none';},5000);}
+document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;if(el){show(el);return;}if(tip)tip.style.display='none';});document.addEventListener('scroll',function(){if(tip)tip.style.display='none';},true);})();</script>
 </body>
 </html>
