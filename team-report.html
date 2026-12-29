@@ -62,7 +62,7 @@ button,select,input{font:inherit}
 .hd{display:flex;align-items:center;gap:5mm;padding:3mm 7mm 2mm;flex:none}
 .hd .tt{flex:1;min-width:0}
 .hd h1{font-size:calc(var(--fs)*3.2);font-weight:900;font-style:italic;line-height:1.05;letter-spacing:.02em}
-.hd h1 mark{background:linear-gradient(transparent 55%,var(--lime) 55%);color:inherit}
+.hd h1 mark{background:linear-gradient(var(--lime),var(--lime)) no-repeat 0 100%/100% 45%;color:inherit}
 .hd h2{font-size:calc(var(--fs)*1.35);font-weight:800;margin-top:1mm}
 .hd .dt{border-radius:3mm;padding:2.4mm 4mm;min-width:48mm;display:flex;flex-direction:column;gap:.6mm}
 .hd .dt small{font-size:calc(var(--fs)*.95);font-weight:700}
@@ -149,6 +149,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
   .pages{transform:none!important;width:auto!important;height:auto!important}
   .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
   .page:last-child{break-after:auto;page-break-after:auto}
+  html.wk .pages{width:100%!important}
+  html.wk .page{zoom:.88;margin:0 auto;break-inside:avoid;page-break-inside:avoid}
 }
 </style>
 <style id="pageCss"></style>
@@ -170,6 +172,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
 <script src="yj-norms.js?v=20261229"></script>
 <script>
 'use strict';
+if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(navigator.userAgent)) document.documentElement.classList.add('wk');   // Safari 與 iPhone／iPad
 const NZ = window.YJNorms;
 const Q = new URLSearchParams(location.search);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -208,6 +211,9 @@ const DEF = { lang: 'zh-Hant', paper: 'A3', scope: 'all', bands: ['U14', 'U16', 
 let CFG = (function () { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (Q.get('lang') && TX[Q.get('lang')]) CFG.lang = Q.get('lang');
 CFG.names = 'anon';   // 共用裝置每次開啟一律先用匿名代號
+// 報告上的「本次測試」日期：只改顯示，不改輪次與成績。Adam 12/29：小隊＋大隊同一張海報，寫 12/8–12/16
+const DATE_SHOW = { 'RD20261214-ef0e': ['2026-12-08', '2026-12-16'] };
+const dateNow = () => { const o = DATE_SHOW[DATA.round.id]; return (CFG.nowBy || {})[DATA.round.id] || (o ? fmtDate(o[0], o[1]) : fmtDate(DATA.round.from, DATA.round.to)); };
 const save = () => { try { const c = Object.assign({}, CFG); delete c.pids; delete c.names; localStorage.setItem(SKEY, JSON.stringify(c)); } catch (e) { /* 存不了沒關係 */ } };
 
 let ROUNDS = [], ROUND = Q.get('round') || '', DATA = null, LOADING = false, CAPS = null;
@@ -225,8 +231,8 @@ function phoneRead(ps, ims, nm) {
   const hans = CFG.lang === 'zh-Hans', t = T();
   const nameMode = CFG.names === 'full' ? (hans ? '完整姓名 · 仅限内部' : '完整姓名 · 僅限內部') : (hans ? '匿名代号' : '匿名代號');
   if (!ims.some(m => m.k === quickKey)) quickKey = ims[0].k;
-  box.innerHTML = `<h2 class="quickHead">${esc(DATA.round.name)}</h2>
-    <div class="quickSub">${esc(fmtDate(DATA.round.from,DATA.round.to))}<br>${ps.length} 人 · ${ims.length} ${hans?'项':'項'} · ${nameMode}</div>
+  box.innerHTML = `<h2 class="quickHead">${esc(dateNow() === fmtDate(DATA.round.from, DATA.round.to) ? DATA.round.name : (hans ? '团体检测' : '團體檢測'))}</h2>
+    <div class="quickSub">${esc(dateNow())}<br>${ps.length} 人 · ${ims.length} ${hans?'项':'項'} · ${nameMode}</div>
     <select id="quickMetric" aria-label="${hans?'查看测项':'查看測項'}">${ims.map(m=>`<option value="${esc(m.k)}" ${quickKey===m.k?'selected':''}>${esc(label(m))}</option>`).join('')}</select>
     <div id="quickList" role="list" aria-live="polite"></div>
     <div class="quickNote">${hans?'仅看本轮成绩。其他说明见下方打印预览。':'只看本輪成績。比較與說明請見下方列印預覽。'}</div>`;
@@ -419,7 +425,7 @@ function render() {
   const sPages = []; if (SB) for (let i = 0; i < SB.rows.length; i += sCap) sPages.push(SB.rows.slice(i, i + sCap));
   const statsHTML = sPages.length ? 1 : 0;
   const N = pages.length + sPages.length;
-  const nm = p => CFG.names === 'full' ? esc(p.alias && /^[A-Za-z]/.test(p.alias) ? p.alias : p.name) : esc(p.code);
+  const nm = p => CFG.names === 'full' ? esc(p.alias && /^[A-Za-z]/.test(p.alias) ? p.alias.split(/[、,，]/)[0].trim() : p.name) : esc(p.code);
   const sxm = p => p.sx === 'F' ? t.F : p.sx === 'M' ? t.M : '';
   const iconFor = m => m.low ? '⏱' : '';
   const th = m => `<th>${esc(label(m))}<u>${m.k === 'pullUp' ? t.times + '/' + t.secs : esc(unitOf(m))}</u></th>`;
@@ -427,7 +433,7 @@ function render() {
   const thead = `<thead>${iz.length || oz.length ? `<tr class="z"><th colspan="2"></th>${iz.length ? `<th class="zi" colspan="${iz.length}">${t.zoneI}</th>` : ''}${oz.length ? `<th class="zo" colspan="${oz.length}">${t.zoneO}</th>` : ''}</tr>` : ''}
     <tr class="h"><th class="nm" colspan="2">${t.grp}</th>${iz.map(th).join('')}${oz.map(th).join('')}</tr></thead>`;
   const title = esc(CFG.title || '');
-  const dNow = fmtDate(DATA.round.from, DATA.round.to);
+  const dNow = dateNow();
   const dNext = CFG.next || (CFG.nextAuto ? fmtDate(CFG.nextAuto) : '');
   const refs = [...new Set(iz.map(m => (NZ.NORMS[m.k] || {}).src).concat(iz.map(m => (NZ.REF[m.k] || {}).src)).filter(Boolean))].map(s => NZ.SRC[s].short).join('；');
   const anyEst = iz.length > 0;
@@ -567,6 +573,7 @@ function renderSet() {
     <h3>姓名</h3><div class="row">${chip('names', 'anon', '匿名代號（布告欄）')}${chip('names', 'full', '完整姓名')}</div>
     ${CFG.names === 'full' ? '<div class="warn">完整姓名只適合教練內部看。要貼布告欄請改回匿名代號。</div>' : ''}
     <h3>報告標題（副標）</h3><input type="text" id="sTitle" maxlength="40" placeholder="和全世界同齡網球選手比一比" value="${esc(CFG.title)}">
+    ${DATA ? `<h3>本次測試日期</h3><input type="text" id="sNow" maxlength="24" placeholder="${esc(fmtDate(DATA.round.from, DATA.round.to))}" value="${esc(dateNow())}"><div class="hint">只改這張報告上的字，不會改到檢測輪次和成績。清空＝恢復預設。</div>` : ''}
     <h3>下次檢測日期</h3><input type="text" id="sNext" maxlength="20" placeholder="${CFG.nextAuto ? esc(fmtDate(CFG.nextAuto)) + '（預計檢測）' : '例如：3月上半月'}" value="${esc(CFG.next)}">
     <h3>紙張</h3><div class="row">${chip('paper', 'A4', 'A4 橫式')}${chip('paper', 'A3', 'A3 橫式（布告欄）')}</div>
     <div class="hint">列印時請選「實際大小」、邊界「無」，紙張選同一種。不會放照片、傷病或其他敏感資料。</div>`;
@@ -581,6 +588,8 @@ function renderSet() {
   el.querySelectorAll('[data-cat]').forEach(a => a.onclick = () => { CFG.items = [...new Set(selItems().concat(all.filter(m => m.cat === a.dataset.cat).map(m => m.k)))]; save(); render(); });
   const ti = el.querySelector('#sTitle'), nx = el.querySelector('#sNext');
   ti.onchange = () => { CFG.title = ti.value.trim(); save(); render(); };
+  const nw = el.querySelector('#sNow');
+  if (nw) nw.onchange = () => { const o = Object.assign({}, CFG.nowBy), v = nw.value.trim(); if (v) o[DATA.round.id] = v; else delete o[DATA.round.id]; CFG.nowBy = o; save(); render(); };
   nx.onchange = () => { CFG.next = nx.value.trim(); save(); render(); };
 }
 
