@@ -11,7 +11,7 @@
   網址：report.html?id=T0077&lang=en|zh-Hant|zh-Hans
   憑證：跟 App 同一份登入（yj-auth.js，2026-12-22 起網址不帶憑證）。
   國際常模：yj-norms.js（2026-12-22 起個人／團體報告共用；DTB 2014／Dobos 2021／Hernández-Davó 2020，已逐格核對原文）。
-  國際比較：每筆研究資料自己帶適用年齡／性別／測法（yj-norms.js），沒有寫死年齡上限；測法還沒跟教練確認的項目不評顏色。
+  國際比較：每筆研究資料自己帶適用年齡／性別／測法（yj-norms.js），沒有寫死年齡上限；測法略有差異照樣對照（參考用）。
 -->
 <style>
 @page{size:297mm 210mm;margin:0}
@@ -138,6 +138,7 @@ body.mob tr{padding:8px 0;border-bottom:1px solid #e5ebe5;display:grid;grid-temp
 body.mob tbody tr:last-child{border-bottom:0}
 body.mob td{border:0!important;padding:0!important}
 body.mob td.zone{grid-column:1/3}
+body:not(.mob) td.it{display:table-cell;vertical-align:middle}body:not(.mob) td.it .ic{float:left;margin:.5mm 2mm 0 0}
 body.mob td.it{display:flex!important;align-items:center;gap:8px}
 body.mob td.it .ic,body.mob .o .oi{width:22px;height:22px;flex:none;display:inline-block}
 body.mob td.val.lr2{font-size:14px}
@@ -226,7 +227,7 @@ body.mob .ln{width:auto;flex:1}body.mob .lb{display:none}
 <div id="out"><div class="state"><div class="spin"></div><span data-t="loading"></span><small data-t="loadingHint"></small></div></div>
 
 <script src="yj-auth.js"></script>
-<script src="yj-norms.js"></script>
+<script src="yj-norms.js?v=20261229"></script>
 <script>
 'use strict';
 // ───────── 設定 ─────────
@@ -245,11 +246,11 @@ const T = {
     sub: 'Current Profile · Strengths · Development Priorities',
     howTitle: 'How to Read This Report',
     howText: 'Results are benchmarked against <b>published normative data for junior tennis players of the same age group and sex</b>.',
-    howNoIntl: 'No international tennis reference applies yet (age outside the studies, or the test method is still being confirmed), so results are recorded as an individual baseline.',
+    howNoIntl: 'No international tennis reference applies yet for this age group, so results are recorded as an individual baseline.',
     tiers: [['Excellent', '≥ 75th percentile'], ['Above avg.', '50th–74th percentile'], ['Average', '25th–49th percentile'], ['Focus area', '&lt; 25th percentile']],
     marker: '= athlete’s position (right = better)', bandNote: 'Colour bands indicate estimated percentile ranges; they are not pass/fail criteria or a world ranking.',
-    pvLast: 'Last', pvUp: 'better', pvDown: 'lower', pvSame: 'same', addNotePrev: d => `No reliable international reference; compared with this athlete’s previous test (${d}).`, addNotePrevC: d => `No reliable international reference; each item is compared with this athlete’s most recent earlier result for that item (latest: ${d}).`,
-    addTitle: 'Additional Test Results', addNote: 'No validated international reference data available; recorded as an individual baseline for re-assessment.', addNone: 'No additional tests recorded.',
+    pvLast: 'Last', pvUp: 'better', pvDown: 'lower', pvSame: 'same', addNotePrev: d => `Compared with this athlete’s previous test (${d}).`, addNotePrevC: d => `Each item is compared with this athlete’s most recent earlier result for that item (latest: ${d}).`,
+    addTitle: 'Additional Test Results', addNote: 'Recorded as an individual baseline for re-assessment.', addNone: 'No additional tests recorded.',
     age: 'Age', height: 'Height', mass: 'Body mass', hand: 'Dominant hand', yrs: 'yrs', male: 'Male', female: 'Female',
     hands: { '右手': 'Right', '左手': 'Left', '雙手': 'Both' },
     glance: 'At a Glance', strengths: 'Strengths', priority: 'Development priority', injury: 'Injury-risk considerations',
@@ -260,10 +261,10 @@ const T = {
     thTest: 'Test', thRes: 'Result', thPos: 'Position vs. age-matched players', thInt: 'Interpretation',
     zl: ['Focus', 'Average', 'Above avg.', 'Excellent'],
     tierWords: [['Excellent', 'Top quartile of the age group'], ['Above average', 'Above the age-group mean'], ['Average', 'Below, but near, the age-group mean'], ['Focus area', 'Bottom quartile — development priority']],
-    cmjCaution: 'Methodological differences from reference data — interpret with caution',
+    cmjCaution: 'Test methods differ slightly between studies — for reference',
     keyNone: 'No key test has international reference data for this athlete (age group or test not covered). All results are listed under Additional Test Results.',
     baseTitle: 'Test Results', baseSub: 'individual baseline — compare with your next assessment',
-    noIntlStrength: 'No international tennis reference applies yet (age outside the studies, or the test method is still being confirmed), so this session is the athlete’s personal baseline.',
+    noIntlStrength: 'No international tennis reference applies yet for this age group, so this session is the athlete’s personal baseline.',
     noIntlPriority: l => l ? `Coach’s focus for the next block: ${l}.` : 'Re-test the same items next time and compare against this baseline.',
     limbTitle: 'Limb Symmetry &amp; Injury Prevention', limbNone: 'No comparable bilateral results to display.',
     sym: ['Symmetrical', 'Mild asymmetry', 'Large asymmetry'],
@@ -274,9 +275,9 @@ const T = {
     coachTitle: 'Coach’s Notes', coachNone: 'No coach note for this session.', coachBy: n => `— Coach ${n}`,
     reTitle: 'Re-assessment priorities',
     schedule: 'Testing Schedule', thisTest: 'This test:', nextTest: 'Next test:', tbd: 'To be scheduled',
-    refs: 'References: Fernandez-Fernandez et al. (2014) <i>Br J Sports Med</i>; Dobos et al. (2021) <i>IJERPH</i>; Hernández-Davó et al. (2020)',
+    refs: 'References: Fernandez-Fernandez et al. (2014) <i>Br J Sports Med</i>; Dobos et al. (2021) <i>IJERPH</i>; Hernández-Davó et al. (2020); Axman et al. (2025) <i>EJSS</i>',
     motto: 'Measure · Monitor · Progress',
-    domains: { speed: 'Acceleration and sprint speed', power: 'Lower-body power', aero: 'Intermittent aerobic capacity' },
+    intlMean: 'Intl. mean', domains: { strength: 'Strength', serve: 'Serve speed', speed: 'Acceleration and sprint speed', power: 'Lower-body power', aero: 'Intermittent aerobic capacity' },
     join: a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1],
     injLand: s => `${s}-leg landing stabilisation asymmetry`, injForce: s => `landing force asymmetry (${s})`, injDJ: s => `single-leg drop-jump asymmetry (${s})`, injLat: s => `lateral bound asymmetry (${s})`,
     injMob: (n, how) => `restricted ${n} (${how})`, bilat: 'bilateral',
@@ -303,11 +304,11 @@ const T = {
     sub: '了解體能現況 · 看見優勢 · 設定下一個進步目標',
     howTitle: '這份報告怎麼看？',
     howText: '把孩子的成績，和<b>國際研究裡同年齡、同性別的青少年網球選手</b>比一比，看看大約在哪個位置。',
-    howNoIntl: '目前沒有可以直接比較的國際網球研究（年齡不在研究範圍，或測法還在跟教練確認），成績先記錄下來，下次和自己比。',
+    howNoIntl: '目前沒有可以直接比較的國際網球研究，成績先記錄下來，下次和自己比。',
     tiers: [['領先', '國際同齡的前 25%'], ['中上', '比一半以上的人好'], ['中間', '接近平均'], ['加油區', '最有進步空間']],
     marker: '＝孩子的位置，越往右越好', bandNote: '顏色只代表大約的位置，不是合格或不合格，也不是世界排名。',
-    pvLast: '上次', pvUp: '進步', pvDown: '下降', pvSame: '持平', addNotePrev: d => `這些項目沒有可靠的國際對照，所以跟自己上次（${d}）比。`, addNotePrevC: d => `這些項目沒有可靠的國際對照，所以每一項跟自己這一項最近一次的成績比（最近一次：${d}）。`,
-    addTitle: '其他測試成績', addNote: '這些項目沒有可靠的國際對照，先記錄下來，下次和自己比。', addNone: '這次沒有其他測試項目。',
+    pvLast: '上次', pvUp: '進步', pvDown: '下降', pvSame: '持平', addNotePrev: d => `這些項目跟自己上次（${d}）比。`, addNotePrevC: d => `這些項目每一項跟自己這一項最近一次的成績比（最近一次：${d}）。`,
+    addTitle: '其他測試成績', addNote: '這些項目先記錄下來，下次和自己比。', addNone: '這次沒有其他測試項目。',
     age: '年齡', height: '身高', mass: '體重', hand: '慣用手', yrs: '歲', male: '男', female: '女',
     hands: { '右手': '右手', '左手': '左手', '雙手': '雙手' },
     glance: '一眼看懂', strengths: '表現好的', priority: '下一步加油', injury: '需要注意',
@@ -318,10 +319,10 @@ const T = {
     thTest: '測試項目', thRes: '本次成績', thPos: '在國際同齡選手中的位置', thInt: '白話解讀',
     zl: ['加油區', '中間', '中上', '領先'],
     tierWords: [['領先', '在國際同齡選手的前 25%'], ['中上', '比一半以上的同齡選手好'], ['中間', '接近國際同齡平均'], ['加油區', '最有進步空間的項目']],
-    cmjCaution: '測法和國際研究不同，僅供參考',
+    cmjCaution: '各國測法略有不同，供參考',
     keyNone: '這個年齡組或這些項目目前沒有國際對照資料，所有成績都列在左邊「其他測試成績」。',
     baseTitle: '本次測試成績', baseSub: '個人基準：下次檢測和自己比',
-    noIntlStrength: '目前沒有可以直接比較的國際網球研究（年齡不在研究範圍，或測法還在跟教練確認），這次的成績就是孩子自己的起點。',
+    noIntlStrength: '目前沒有可以直接比較的國際網球研究，這次的成績就是孩子自己的起點。',
     noIntlPriority: l => l ? `教練建議下一階段的重點：${l}。` : '下次測同樣的項目，和這次的成績比一比。',
     limbTitle: '左右平衡 · 受傷預防', limbNone: '本頁沒有可供左右比較的完整紀錄。',
     sym: ['左右平衡', '有點差距', '差距大'],
@@ -332,9 +333,9 @@ const T = {
     coachTitle: '教練的話', coachNone: '這次沒有教練留言。', coachBy: n => `— ${n} 教練`,
     reTitle: '下次複測重點',
     schedule: '檢測時間', thisTest: '本次檢測：', nextTest: '下次檢測：', tbd: '待安排',
-    refs: '參考文獻：Fernandez-Fernandez et al. (2014) <i>Br J Sports Med</i>；Dobos et al. (2021) <i>IJERPH</i>；Hernández-Davó et al. (2020)',
+    refs: '參考文獻：Fernandez-Fernandez et al. (2014) <i>Br J Sports Med</i>；Dobos et al. (2021) <i>IJERPH</i>；Hernández-Davó et al. (2020); Axman et al. (2025) <i>EJSS</i>',
     motto: '測量 · 追蹤 · 進步',
-    domains: { speed: '起步加速與衝刺', power: '跳躍爆發力', aero: '有氧耐力' },
+    intlMean: '國際平均', domains: { strength: '力量', serve: '發球速度', speed: '起步加速與衝刺', power: '跳躍爆發力', aero: '有氧耐力' },
     join: a => a.join('、'),
     injLand: s => `${s}單腳落地後站穩比較慢`, injForce: s => `落地衝擊${s}偏大`, injDJ: s => `單腳落地再跳${s}較弱`, injLat: s => `側向跳${s}較弱`,
     injMob: (n, how) => `${n}${how}`, bilat: '兩側都偏緊',
@@ -424,7 +425,8 @@ const NAMES = {
     rot: 'Med Ball Rotational Throw', serveThrow: 'Med Ball Overhead Serve Throw', serveSpeed: 'Serve Speed', doubleUnder: 'Double Unders (90 s)', grip: 'Grip Strength', gripNd: 'Grip Strength (non-dominant)', hop: '10/5 Repeated Hop (RSI)', s30: '30 m Sprint', pullUp: 'Pull-up',
     land: 'Single-leg landing stabilisation time', force: 'Peak landing force (relative to body mass)', dj: 'Single-leg drop jump RSI', ankle: 'Ankle dorsiflexion range of motion',
     mob: { trunkFlexExt: 'trunk flexion/extension', hipRot: 'hip rotation', shoulderRot: 'shoulder rotation', hipShoulderSep: 'hip–shoulder separation', ankleDF: 'ankle dorsiflexion' },
-    short: { s10: '10 m sprint', s20: '20 m sprint', cmj: 'CMJ', broad: 'standing broad jump', ift: 'intermittent aerobic capacity (V<sub>IFT</sub>)' }
+    gripK: ['Grip Strength', 'Dominant-hand strength'], srvK: ['Serve Speed', 'Serve power'],
+    short: { gripK: 'grip strength', srvK: 'serve speed', s10: '10 m sprint', s20: '20 m sprint', cmj: 'CMJ', broad: 'standing broad jump', ift: 'intermittent aerobic capacity (V<sub>IFT</sub>)' }
   },
   'zh-Hant': {
     s10: ['10 米衝刺', '起步加速：第一步夠不夠快'], s20: ['20 米衝刺', '衝刺速度：追球跑得快不快'], cmj: ['縱跳（CMJ）', '腿部爆發力：往上跳的力量'],
@@ -433,7 +435,8 @@ const NAMES = {
     rot: '藥球轉體拋擲', serveThrow: '藥球發球拋擲', serveSpeed: '發球速度', doubleUnder: '雙搖跳繩（90 秒）', grip: '握力', gripNd: '握力（非慣用手）', hop: '10/5 連續跳（RSI）', s30: '30 米衝刺', pullUp: '引體向上',
     land: '單腳落地後站穩的時間', force: '落地時承受的衝擊', dj: '落地後再跳起的彈性', ankle: '腳踝彎曲角度',
     mob: { trunkFlexExt: '軀幹前彎／後仰', hipRot: '髖關節旋轉', shoulderRot: '肩關節旋轉', hipShoulderSep: '髖肩分離', ankleDF: '腳踝彎曲角度' },
-    short: { s10: '10 米衝刺', s20: '20 米衝刺', cmj: '縱跳', broad: '立定跳遠', ift: '有氧耐力' }
+    gripK: ['握力（慣用手）', '握拍的力量：來球重時穩不穩'], srvK: ['發球速度', '發球的威力'],
+    short: { gripK: '握力', srvK: '發球速度', s10: '10 米衝刺', s20: '20 米衝刺', cmj: '縱跳', broad: '立定跳遠', ift: '有氧耐力' }
   }
 };
 NAMES['zh-Hans'] = JSON.parse(JSON.stringify(NAMES['zh-Hant']), (k, v) => toHans(v));
@@ -593,6 +596,8 @@ function build(d) {
     { k: 's20', v: num(rec.sprint20m), unit: 's', low: true, n: nm('sprint20m'), icon: 'run', dom: 'speed' },
     { k: 'cmj', v: num(rec.cmjNoArm), unit: 'cm', low: false, n: nm('cmjNoArm'), icon: 'jump', dom: 'power', caution: true },
     { k: 'broad', v: num(rec.broadJump), unit: 'cm', low: false, n: nm('broadJump'), icon: 'jump', dom: 'power' },
+    { k: 'gripK', v: num(rec.gripStrength), unit: 'kg', low: false, n: nm('gripStrength'), icon: 'str', dom: 'strength' },
+    { k: 'srvK', v: num(rec.serveSpeed), unit: 'kmh', low: false, n: nm('serveSpeed'), icon: 'ball', dom: 'serve' },
     { k: 'ift', v: num(rec.IFT30_15), unit: 'kmh', low: false, n: nm('IFT30_15'), icon: 'heart', dom: 'aero' }
   ];
   // 上次成績比較（2026-12-03）：差 1% 以內算持平；時間類越少越好
@@ -635,14 +640,15 @@ function build(d) {
   // 2026-12-19 報告顯示項目：教練取消勾選的測項整項不進報告（含一眼看懂、學院對照）；只影響呈現，不改原始成績
   const HIDE = new Set(p1Of().hide), items = [];
   const hid = (hk, name) => { if (!items.some(o => o.hk === hk)) items.push({ hk, name }); return HIDE.has(hk); };
-  const KF = { s10: 'sprint10m', s20: 'sprint20m', cmj: 'cmjNoArm', broad: 'broadJump', ift: 'IFT30_15' };
+  const KF = { s10: 'sprint10m', s20: 'sprint20m', cmj: 'cmjNoArm', broad: 'broadJump', gripK: 'gripStrength', srvK: 'serveSpeed', ift: 'IFT30_15' };
+  const imOf = f => { const m = f && sx && ageY > 0 ? YJNorms.meanOf(f, sx, ageY) : null; return m ? `${t.intlMean} ${fmtN(m.mean)}` : ''; };   // 2026-12-29 直接寫出國際平均
   KEY.forEach(x => {
     x.pv = pv1(KF[x.k], x.v, x.low);
     if (x.v == null) return;
     if (hid(KF[x.k], N[x.k][0])) return;
     const g = x.n ? YJNorms.grade(x.n, x.v) : null;
-    if (g) { x.p = g.p; x.est = g.est; x.tier = g.tier; key.push(x); }
-    else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', ift: 'IFT30_15' }[x.k] || '', pv: x.pv, note: ((YJNorms.why(KF[x.k], sx, ageY, lang) || {}).code === 'proto' ? (YJNorms.why(KF[x.k], sx, ageY, lang).text) : '') });
+    if (g) { x.im = imOf(KF[x.k]); x.p = g.p; x.est = g.est; x.tier = g.tier; key.push(x); }
+    else extra.push({ icon: x.icon, name: N[x.k][0], val: fmtN(x.v), unit: u(x.unit), pid: { s10: 'sprint10m', broad: 'broadJump', gripK: 'gripStrength', ift: 'IFT30_15' }[x.k] || '', pv: x.pv, note: imOf(KF[x.k]) });
   });
 
   // 其他測試
@@ -660,7 +666,7 @@ function build(d) {
       extra.push({ icon, name, val: `${side} ${fmtN(l != null ? l : r)}`, unit: u(unit), note: t.notTested(l != null ? t.Right : t.Left), pid, pv: p });
     }
   };
-  const add1 = (icon, name, v, unit, pid, field, low, cmpOK) => { v = num(v); if (v != null && !hid(field, name)) extra.push({ icon, name, val: fmtN(v), unit: u(unit), pid, pv: cmpOK === false ? '' : pv1(field, v, low) }); };
+  const add1 = (icon, name, v, unit, pid, field, low, cmpOK) => { v = num(v); if (v != null && !hid(field, name)) extra.push({ icon, name, val: fmtN(v), unit: u(unit), pid, note: imOf(field), pv: cmpOK === false ? '' : pv1(field, v, low) }); };
   add1('jump', N.cmjArm, rec.cmjHeight, 'cm', 'cmjHeight', 'cmjHeight', false);
   addLR('jump', N.lateral, rec.lateralJumpL, rec.lateralJumpR, 'cm', 'lateralAvg', 'lateralJumpL', 'lateralJumpR', false);
   add1('agi', N.spider, rec.spiderRun, 's', 'spiderRun', 'spiderRun', true);
@@ -669,9 +675,7 @@ function build(d) {
   add1('run', N.s30, rec.sprint30m, 's', '', 'sprint30m', true);
   addLR('str', N.rot, rec.rotationalThrowL, rec.rotationalThrowR, 'm', 'rThrowAvg', 'rotationalThrowL', 'rotationalThrowR', false, mbSame);
   add1('str', N.serveThrow, rec.servingThrow, 'm', 'servingThrow', 'servingThrow', false, mbSame);
-  add1('ball', N.serveSpeed, rec.serveSpeed, 'kmh', '', 'serveSpeed', false);
   add1('jump', N.doubleUnder, rec.doubleUnder, 'times', '', 'doubleUnder', false);   // 2026-12-10 雙搖跳繩 90 秒（選測）
-  add1('str', N.grip, rec.gripStrength, 'kg', 'gripStrength', 'gripStrength', false);
   add1('str', N.gripNd, rec.gripStrengthNd, 'kg', '', 'gripStrengthNd', false);
   add1('jump', N.hop, rec.hop10_5, 'none', '', 'hop10_5', false);
   if (rec.pullUp && !hid('pullUp', N.pullUp)) {
@@ -819,7 +823,7 @@ function render() {
   const keyRows = b.key.map(x => {
     const tw = t.tierWords[x.tier];
     return `<tr><td class="it">${ic(x.icon)}<div><b>${N[x.k][0]}</b><small>${N[x.k][1]}</small></div></td>
-      <td class="val">${fmtN(x.v)}<u>${b.u(x.unit)}</u>${x.pv ? `<small class="pvc">${x.pv}</small>` : ''}</td>
+      <td class="val">${fmtN(x.v)}<u>${b.u(x.unit)}</u>${x.im ? `<small class="pvc">${x.im}</small>` : ''}${x.pv ? `<small class="pvc">${x.pv}</small>` : ''}</td>
       <td class="zone"><div class="zb"><span class="t1"></span><span class="t2"></span><span class="t3"></span><span class="t4"></span><i style="left:${x.p}%"></i></div>
         <div class="zl">${t.zl.map(s => `<span>${s}</span>`).join('')}</div></td>
       <td class="rd"><span class="tg ${TIER_CLS[x.tier]}">${tw[0]}</span><small>${tw[1]}${x.est ? ' ≈' : ''}</small>${x.caution ? `<em>${t.cmjCaution}</em>` : ''}</td></tr>`;
