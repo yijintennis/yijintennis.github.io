@@ -1,0 +1,1 @@
+import{aQ as n,a9 as s}from"./index-Qx-zPUwR.js";function t(){const t=n.value||(s()||{}).caps;return t&&t.st||null}const a=()=>{const n=t();return!(!n||!n.on)},r=()=>{const n=t();return!(!n||!n.run)},o=n=>{const s=t();return!(!s||!s.on||!s.all&&!(s.names||[]).includes(n))};export{a,o as b,r as s};
