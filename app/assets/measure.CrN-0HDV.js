@@ -1,0 +1,1 @@
+import{aR as n,aa as s}from"./index-ObJRoW08.js";function a(){const a=n.value||(s()||{}).caps;return a&&a.st||null}const t=()=>{const n=a();return!(!n||!n.on)},r=()=>{const n=a();return!(!n||!n.run)},o=()=>{const a=n.value||(s()||{}).caps;return!(!a||!a.ask)},c=n=>{const s=a();return!(!s||!s.on||!s.all&&!(s.names||[]).includes(n))};export{o as a,t as b,c,r as s};
