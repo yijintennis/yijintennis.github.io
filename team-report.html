@@ -117,6 +117,34 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
 .sh{font-size:calc(var(--fs)*1.2);font-weight:900;color:var(--g);margin:2mm 0 1mm}
 .dist{display:flex;height:3mm;border-radius:1mm;overflow:hidden;min-width:18mm}
 .dist span{display:block;height:100%}
+/* A3 公布欄海報 */
+.a3 .page{background:#F5F7F2}
+.a3 .ban b{font-size:calc(var(--bf)*2.1)}.a3 .ban span{font-size:calc(var(--bf)*1.35)}.a3 .ban em{font-size:calc(var(--bf)*1.55)}
+.a3 .hd h1{font-size:calc(var(--bf)*3.3);color:var(--g)}.a3 .hd h2{font-size:calc(var(--bf)*1.3)}
+.a3 .hd .dt{padding:2mm 6mm;min-width:70mm;border-radius:4mm}.a3 .hd .dt b{font-size:calc(var(--bf)*1.75)}.a3 .hd .dt small{font-size:calc(var(--bf)*.95)}
+.a3 .body{gap:4mm}
+.sd{width:60mm;flex:none;display:flex;flex-direction:column;gap:2.5mm}
+.sd .bx{background:#fff;border-radius:4mm;padding:2.2mm 3.5mm;font-size:calc(var(--bf)*.8);line-height:1.38;color:#33463d}
+.sd h3{font-size:calc(var(--bf)*1.22);font-weight:900;color:var(--g);margin-bottom:1.5mm}
+.sd p{margin-bottom:1.5mm}
+.sd .tr{display:flex;align-items:center;gap:3mm;margin-top:1.4mm}.sd .tr i{width:21mm;height:8mm;border-radius:2.5mm;flex:none}
+.sd .tr b{display:block;font-size:calc(var(--bf)*1.15);line-height:1.15;color:var(--ink)}.sd .tr small{font-size:calc(var(--bf)*.82)}
+.sd .hw{display:flex;align-items:center;gap:2mm;margin-bottom:.8mm;font-weight:700;color:var(--ink)}.sd .ic{width:6mm;height:6mm;flex:none;text-align:center;line-height:6mm}
+.sd .gl{flex:1;background:#E3EFE0}.sd .sp3{display:flex;align-items:center;gap:2.5mm;margin-top:1.6mm;font-size:calc(var(--bf)*.95);font-weight:800;color:var(--g)}
+.sd .sp3 i{font-style:normal;width:8mm;height:8mm;border-radius:50%;background:var(--g);color:var(--lime);display:flex;align-items:center;justify-content:center;flex:none}
+.a3 .tw{background:#fff;border-radius:3mm;overflow:hidden}
+.a3 .t th .ic{display:block;width:7mm;height:7mm;margin:0 auto .4mm}
+.a3 .t thead tr.z th.zi,.a3 .t thead tr.z th.zo{border-radius:0}.a3 .t thead tr.z th:first-child{background:var(--g)}
+.a3 .t td.nm{font-size:calc(var(--fs)*1.18);font-weight:900}.a3 .v{line-height:1.05;font-size:calc(var(--fs)*1.24);font-weight:900}.a3 .lr{font-weight:800}
+.a3 .t tbody tr:nth-child(even) td:not(.bd){background:#f6f9f4}
+.a3 .t tr.bU14 td.bd{background:#e3f3d9;color:#1f6b35}.a3 .t tr.bU16 td.bd{background:#dde9f7;color:#1f4f8f}.a3 .t tr.bU18 td.bd{background:#ece0f3;color:#5e2f80}.a3 .t tr.b18 td.bd{background:#fde8d4;color:#9a4a0b}
+.a3 .t thead tr.h th{word-break:keep-all;overflow-wrap:anywhere;font-size:calc(var(--fs)*.82);padding-left:0;padding-right:0}.a3 .pv1{font-size:calc(var(--fs)*.74);letter-spacing:0;margin-top:.1mm}.a3 .pill{margin:.2mm auto .2mm}.a3 .lr .pv1{font-size:calc(var(--fs)*.68)}
+.sd .ar{color:#1e7a4c;font-size:calc(var(--bf)*1.1)}.sd .ar.dn{color:#c0571d}
+.a3 .ft{padding:2.4mm 5mm}
+#ask3{position:fixed;inset:0;z-index:99;background:rgba(10,25,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#ask3>div{background:#fff;border-radius:16px;padding:24px;max-width:460px;font-size:16px;line-height:1.7;color:#13261e}
+#ask3 h2{font-size:20px;margin-bottom:8px}#ask3 p{margin-bottom:10px}#ask3 .bt{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#ask3 button{min-height:46px;padding:0 20px;border-radius:10px;border:1px solid #c9d6cd;background:#fff;cursor:pointer;font-weight:700}#ask3 button.go{background:#163E30;color:#fff;border-color:#163E30}
 /* 原有紙張保留給列印。小螢幕先讀單項成績。 */
 #teamSwitch,#quickRead {display:none}
 @media screen and (max-width:900px){
@@ -140,7 +168,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
 @media screen and (max-width:399px){#bTitle{display:none}}
 @media print{
   html,body{background:#fff}
-  .bar,.set{display:none!important}
+  .bar,.set,#ask3{display:none!important}
   .wrap{padding:0;display:block}
   .pages{transform:none!important;width:auto!important;height:auto!important}
   .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
@@ -157,8 +185,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
   <span id="bTitle">團體檢測報告</span>
   <span class="sp"></span>
   <button id="bLang" type="button">简体</button>
-  <button id="bA4" class="pri" type="button">列印 A4</button>
-  <button id="bPrint" class="pri" type="button">列印 A3</button>
+  <button id="bA4" class="pri" type="button">列印 A4（省紙）</button>
+  <button id="bPrint" class="pri" type="button">A3 公布欄海報</button>
 </div>
 <button id="teamSwitch" type="button" aria-controls="set" aria-expanded="false">＋ 篩選與列印設定</button>
 <div class="wrap">
@@ -255,7 +283,14 @@ async function boot() {
   document.getElementById('bBack').onclick = () => { if (history.length > 1) history.back(); else location.href = 'app/'; };
   // 2026-12-30：按哪顆就用哪種紙的版面，不會再把 A3 版面印到 A4 紙上
   const pr = k => { if (CFG.paper !== k) { CFG.paper = k; save(); render(); } setTimeout(() => window.print(), 60); };
-  document.getElementById('bA4').onclick = () => pr('A4'); document.getElementById('bPrint').onclick = () => pr('A3');
+  document.getElementById('bA4').onclick = () => pr('A4');
+  document.getElementById('bPrint').onclick = () => {   // 2026-12-30：先看到海報，再提醒紙張（多數辦公室印表機只有 A4、黑白）
+    if (CFG.paper !== 'A3') { CFG.paper = 'A3'; save(); render(); }
+    const h = CFG.lang === 'zh-Hans', w = document.createElement('div'); w.id = 'ask3';
+    w.innerHTML = h ? '<div><h2>打印 A3 公布栏海报</h2><p><b>有 A3 彩色打印机：</b>打印窗口的「纸张大小」选 <b>A3</b>、方向选横向。</p><p><b>没有的话：</b>在打印窗口存成 PDF，拿去打印店，说「A3 彩色、实际大小」。</p><div class="bt"><button type="button" class="no">取消</button><button type="button" class="go">打开打印窗口</button></div></div>'
+      : '<div><h2>列印 A3 公布欄海報</h2><p><b>有 A3 彩色印表機：</b>列印視窗的「紙張大小」選 <b>A3</b>、方向選橫向。</p><p><b>沒有的話：</b>在列印視窗存成 PDF，拿去列印店，說「A3 彩色、實際大小」。</p><div class="bt"><button type="button" class="no">取消</button><button type="button" class="go">開啟列印視窗</button></div></div>';
+    document.body.appendChild(w); w.querySelector('.no').onclick = () => w.remove(); w.querySelector('.go').onclick = () => { w.remove(); setTimeout(() => window.print(), 60); };
+  };
   document.getElementById('bLang').onclick = () => { CFG.lang = CFG.lang === 'zh-Hant' ? 'zh-Hans' : 'zh-Hant'; save(); render(); };
   if (!YJA.token()) return state('<b>請先在 App 登入</b><br>這一頁跟教練 App 用同一份登入，請從 App 的「報告中心」打開。');
   try {
@@ -366,7 +401,7 @@ function cmpTxt(c, m, short) {
 }
 function prevTxt(p, k, m) {
   if (!CFG.prev) return '';
-  return cmpTxt(cmpItem(p, k), m);
+  return cmpTxt(cmpItem(p, k), m, CFG.paper !== 'A4');
 }
 function cell(p, m, inIntl) {
   const t = T();
@@ -392,7 +427,25 @@ function cell(p, m, inIntl) {
 // 2026-12-30：四周留 pad（一般印表機紙邊約 5 mm 印不到，以前貼到紙邊會被裁）；說明欄改到上方，表格用滿整張紙、字放大
 // Safari 列印會自己放大約 1.067 倍、底部又印日期網址 → 寬度縮 .93 就滿版，高度另外留 6%
 const WK = document.documentElement.classList.contains('wk'), HK = WK ? .945 : 1;
-const PAPER = { A4: { w: 297, h: 210 * HK, ph: 210, fs: 3.1, banH: 9.5, rowH: 7, pad: 6 }, A3: { w: 420, h: 297 * HK, ph: 297, fs: 4.4, banH: 13.5, rowH: 10, pad: 7 } };
+const PAPER = { A4: { w: 297, h: 210 * HK, ph: 210, fs: 3.1, banH: 9.5, rowH: 7, pad: 6 }, A3: { w: 420, h: 297 * HK, ph: 297, fs: 4.4, banH: 15, rowH: 10, pad: 7, side: 60 } };
+// 2026-12-30 A3＝公布欄海報（馬克：照 10 月那張，遠一點也看得清楚）：左側說明欄、測項圖示、組別顏色；A4 維持省紙的版面
+const LN = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+const DB = '<path d="M7.5 12h9"/><rect x="3.5" y="7" width="4" height="10" rx="1.2" fill="currentColor"/><rect x="16.5" y="7" width="4" height="10" rx="1.2" fill="currentColor"/><path d="M1.5 10v4M22.5 10v4"/>';
+const ICO = {
+  speed: ['#188052', LN, '<circle cx="15.5" cy="4" r="2.2" fill="currentColor" stroke="none"/><path d="M13.5 7.5 10 13l4 3-1.5 5.5M10 13l-5 .5M13.5 7.5l4 3.5 3-1M14 16l4.5 2"/>'],
+  power: ['#2c6db5', LN, '<circle cx="12" cy="3.8" r="2.2" fill="currentColor" stroke="none"/><path d="M12 7v7M12 8.5 6.5 4.5M12 8.5l5.5-4M12 14l-4.5 3 1 4M12 14l4.5 3-1 4"/>'],
+  agility: ['#d9781c', LN, '<path d="M3 20.5 8.5 14l4.5 3.5L20 7"/><path d="M14.5 6.5H20.5V12.5"/>'],
+  strength: ['#7a3e9d', LN, DB], throw: ['#7a3e9d', LN, DB],
+  cardio: ['#e0483e', '', '<path d="M12 21.5S2.5 15.6 2.5 8.8A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 9.5 2.4C21.5 15.6 12 21.5 12 21.5z" fill="currentColor"/><path d="M5 12h3.5l1.7-2.8 2.8 5.3 1.7-2.5H19" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+  other: ['#5b6e64', LN, '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'] };
+const ico = c => { const i = ICO[c] || ICO.other; return `<svg class="ic" viewBox="0 0 24 24" ${i[1]} style="color:${i[0]}">${i[2]}</svg>`; };
+function cw(L) { const w = m => m.lr ? 1.3 : m.k === 'pushUp' || m.k === 'doubleUnder' || m.k === 'hop10_5' ? .86 : 1, sum = L.reduce((a, m) => a + w(m), 0); return L.map(m => `<col style="width:${(w(m) / sum * 89.8 * 0.968).toFixed(3)}%">`).join(''); }
+const brk = x => x.replace(/ 公尺|米/, y => y + '<wbr>').replace(/(變向|变向|連續|连续|間歇|间歇|拋擲|抛掷|體能|体能|挺身|雙搖|双摇)/, '<wbr>$1').replace(/^(擺臂|摆臂)/, '$1<wbr>').replace('（', '<wbr>(').replace('）', ')');
+function sideBox(t, hasIntl) {
+  return `<aside class="sd">${hasIntl ? `<div class="bx"><h3>${t.legendT}</h3><p>${t.legendD}</p>${[0, 1, 2, 3].map(i => `<div class="tr"><i style="background:${TIER_COL[i]}"></i><div><b>${NZ.TIER[CFG.lang][i]}</b><small>${NZ.TIER_RANGE[CFG.lang][i]}</small></div></div>`).join('')}</div>` : ''}
+    <div class="bx"><h3>${t.howT}</h3><div class="hw">${ico('speed')}<span>${t.howTime}</span></div><div class="hw">${ico('power')}<span>${t.howDist}</span></div><div class="hw"><span class="dash ic">—</span><span>${t.howDash}</span></div>${CFG.prev ? `<div class="hw"><span class="ic ar">▲</span><span>${CFG.lang === 'zh-Hans' ? '比上次进步' : '比上次進步'}</span></div><div class="hw"><span class="ic ar dn">▼</span><span>${CFG.lang === 'zh-Hans' ? '比上次退步' : '比上次退步'}</span></div>` : ''}${hasIntl ? `<p>${t.noColor}</p><p>${t.est}</p>` : ''}</div>
+    <div class="bx gl"><h3>${t.stepT}</h3>${t.steps.map((x, i) => `<div class="sp3"><i>${i + 1}</i><span>${x}</span></div>`).join('')}</div></aside>`;
+}
 function bandLabel(b) { const t = T(); return { U14: t.u14, U16: t.u16, U18: t.u18, '18+': t.a18, '?': t.unk }[b] || ''; }
 function bandName(b) { return b === '?' ? '—' : b; }
 
@@ -403,6 +456,7 @@ function render() {
   renderSet();
   if (!DATA) return;
   const t = T(), P = PAPER[CFG.paper] || PAPER.A3;
+  document.documentElement.classList.toggle('a3', !!P.side);
   document.getElementById('pageCss').textContent = `@page{size:${P.w}mm ${P.ph}mm;margin:0}`;
   const ps = players(), keys = selItems(), all = itemList();
   const ims = all.filter(m => keys.indexOf(m.k) >= 0);
@@ -415,7 +469,7 @@ function render() {
   const rowH = P.rowH * (CFG.prev && CFG.intl ? 1.3 : CFG.prev ? 1.18 : 1) * (fsK < 1 ? .95 : 1);
   const fs = P.fs * fsK;
   // 每頁放幾列：第 1 頁有大標題
-  const headH1 = P.banH + P.pad * 2 + P.h * .13, headH2 = P.banH + P.pad * 2 + P.h * .045, theadH = P.h * .095, footH = P.h * .07;
+  const headH1 = P.banH + P.pad * 2 + P.h * (P.side ? .1 : .13), headH2 = P.banH + P.pad * 2 + P.h * .045, theadH = P.h * .095, footH = P.h * .07;
   let cap1 = Math.max(3, Math.floor((P.h - headH1 - theadH - footH) / rowH)), cap2 = Math.max(3, Math.floor((P.h - headH2 - theadH - footH) / rowH));
   const sig = [CFG.paper, CFG.prev, ncol, CFG.lang, !!CFG.title, CFG.names, CFG.intl, ps.map(p => p.id || p.code || p.name).join()].join('|');
   const M = CAPS && CAPS.sig === sig && CAPS.r1 > 0 && CAPS.hs.length === ps.length ? CAPS : null;   // 第二輪：照每一列實際高度排頁
@@ -431,8 +485,8 @@ function render() {
   const nm = p => CFG.names === 'full' ? esc(p.alias && /^[A-Za-z]/.test(p.alias) ? p.alias.split(/[、,，]/)[0].trim() : p.name) : esc(p.code);
   const sxm = p => p.sx === 'F' ? t.F : p.sx === 'M' ? t.M : '';
   const iconFor = m => m.low ? '⏱' : '';
-  const th = m => `<th>${esc(label(m))}<u>${m.k === 'pullUp' ? t.times + '/' + t.secs : esc(unitOf(m))}</u></th>`;
-  const colg = `<colgroup><col style="width:${P.w * .036}mm"><col style="width:${P.w * .07}mm">${ims.map(() => '<col>').join('')}</colgroup>`;
+  const th = m => `<th>${P.side ? ico(m.cat) + brk(esc(label(m))) : esc(label(m))}<u>${m.k === 'pullUp' ? t.times + '/' + t.secs : esc(unitOf(m))}</u></th>`;
+  const colg = `<colgroup><col style="width:${P.w * (P.side ? .038 : .036)}mm"><col style="width:${P.w * (P.side ? .064 : .07)}mm">${P.side ? cw(iz.concat(oz)) : ims.map(() => '<col>').join('')}</colgroup>`;
   const thead = `<thead>${iz.length || oz.length ? `<tr class="z"><th colspan="2"></th>${iz.length ? `<th class="zi" colspan="${iz.length}">${t.zoneI}</th>` : ''}${oz.length ? `<th class="zo" colspan="${oz.length}">${t.zoneO}</th>` : ''}</tr>` : ''}
     <tr class="h"><th class="nm" colspan="2">${t.grp}</th>${iz.map(th).join('')}${oz.map(th).join('')}</tr></thead>`;
   const title = esc(CFG.title || '');
@@ -447,18 +501,18 @@ function render() {
       const first = ri === 0 || rows[ri - 1].band !== p.band, last = ri === rows.length - 1 || rows[ri + 1].band !== p.band;
       const span = first ? rows.slice(ri).findIndex((x, j) => j > 0 && x.band !== p.band) : 0;
       const sp = first ? (span < 0 ? rows.length - ri : span) : 0;
-      body += `<tr class="${last ? 'end' : ''}">${first ? `<td class="bd" rowspan="${sp}">${bandName(p.band)}<small>${bandLabel(p.band)}</small></td>` : ''}
+      body += `<tr class="${last ? 'end' : ''} b${String(p.band).replace(/\W/g, '')}">${first ? `<td class="bd" rowspan="${sp}">${bandName(p.band)}<small>${bandLabel(p.band)}</small></td>` : ''}
         <td class="nm">${nm(p)}<small>${sxm(p)}</small></td>${iz.map(m => `<td class="iz">${cell(p, m, true)}</td>`).join('')}${oz.map(m => `<td>${cell(p, m, false)}</td>`).join('')}</tr>`;
     });
     const top = pi === 0
       ? `<div class="hd"><div class="tt"><h1>${t.title1}<mark>${t.title2}</mark></h1><h2>${title || t.sub}</h2></div>
           <div class="dt now"><small>📅 ${t.now}</small><b>${esc(dNow)}</b></div>${dNext ? `<div class="dt nx"><small>📅 ${t.next}</small><b>${esc(dNext)}</b></div>` : ''}</div>`
       : `<div class="hd2"><b>${t.title1}${t.title2}${t.contT}</b><span>${esc(dNow)}</span>${title ? `<span>${title}</span>` : ''}</div>`;
-    const side = pi === 0 ? `<div class="key">
+    const side = P.side ? '' : pi === 0 ? `<div class="key">
         ${iz.length ? `<div class="k1"><b class="kt">${t.legendT}</b>${[0, 1, 2, 3].map(i => `<span class="lg"><i style="background:${TIER_COL[i]}"></i><b>${NZ.TIER[CFG.lang][i]}</b><small>${NZ.TIER_RANGE[CFG.lang][i]}</small></span>`).join('')}<span class="kd">${t.legendD}</span></div>` : ''}
         <div class="k2"><b class="kt">${t.howT}</b><span>⏱ ${t.howTime}</span><span>↑ ${t.howDist}</span><span><span class="dash">—</span> ${t.howDash}</span>${iz.length ? `<span>${t.noColor}</span>` : ''}${anyEst ? `<span>${t.est}</span>` : ''}</div>
         <div class="k2"><b class="kt">${t.stepT}</b>${t.steps.map((s, i) => `<span>${i + 1}. ${s}</span>`).join('')}</div></div>` : '';
-    return pageWrap(P, fs, rowH, `${top}${side}<div class="body"><div class="tw"><table class="t">${colg}${thead}<tbody>${body}</tbody></table></div></div>`, pi + 1, N, refs);
+    return pageWrap(P, fs, rowH, `${top}${side}<div class="body">${P.side ? sideBox(t, iz.length > 0) : ''}<div class="tw"><table class="t">${colg}${thead}<tbody>${body}</tbody></table></div></div>`, pi + 1, N, refs);
   }).join('') + sPages.map((rs, si) => pageWrap(P, fs, rowH, `<div class="hd2"><b>${t.statsT}</b><span>${esc(dNow)}</span></div><div class="body"><div class="tw"><table class="st">${SB.head}<tbody>${rs.join('')}</tbody></table></div></div>`, pages.length + si + 1, N, refs)).join('');
   document.getElementById('pv').innerHTML = `<section id="quickRead"></section><div class="pages" id="pages">${html}</div>`;
   phoneRead(ps, ims, nm);

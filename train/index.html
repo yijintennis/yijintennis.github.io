@@ -548,7 +548,7 @@ function renderPlan() {
 
   const pasteCard = `<section class="card stack paste-card">
       <div><p class="eyebrow" style="margin:0">步驟 1</p><h2>貼上${esc(rel)}的網球課表</h2></div>
-      <textarea id="inlineT" placeholder="把網球教練的備忘錄整段貼進來，例如：&#10;9-10 王圣盈  賴&#10;8-10 刘珈妮莫可妍 鄭&#10;1-3 李一凡女 杨杺颖 小白 宥"></textarea>
+      <textarea id="inlineT" placeholder="把網球教練的備忘錄整段貼進來，例如：&#10;9-10 王小圆  賴&#10;8-10 林小安周小北 鄭&#10;1-3 方小西女 杨小青 小丸 宥"></textarea>
       <div id="inlinePrev" class="sm mut">下午的 1–7 點會自動當成 13–19 點。名字黏在一起、後面接教練都讀得懂。</div>
       <div class="row" style="justify-content:flex-end"><button class="btn" id="inlineGo" disabled>分析${esc(rel)}誰能練 →</button></div>
     </section>`;
@@ -634,7 +634,7 @@ async function doImport(parsed, btn) {
 }
 function pasteSheet() {
   sheet(`<h2>重新貼上網球課表</h2><p class="mut sm">這天原本的網球課表會被取代。</p>
-    <textarea id="pT" placeholder="9-10 王圣盈  賴&#10;8-10 刘珈妮莫可妍 鄭&#10;…"></textarea>
+    <textarea id="pT" placeholder="9-10 王小圆  賴&#10;8-10 林小安周小北 鄭&#10;…"></textarea>
     <div id="pPrev" class="sm" style="margin-top:8px"></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="pNo">取消</button><button class="btn" id="pOk" disabled>重新分析</button></div>`, () => {
     let parsed = null;
