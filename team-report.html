@@ -43,7 +43,7 @@ button,select,input{font:inherit}
 .set .warn{font-size:12px;color:#9a4a12;background:#fff3e6;border-radius:8px;padding:8px;margin-top:8px;line-height:1.5}
 .pv{flex:1;min-width:0;overflow:auto}
 .pages{transform-origin:top left}
-.page{background:#fff;margin:0 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.page{background:#fff;padding:var(--pad);margin:0 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative;overflow:hidden;display:flex;flex-direction:column}
 .state{padding:60px 20px;text-align:center;color:var(--mut);font-size:15px;line-height:1.8}
 .state b{color:var(--ink)}
 .spin{width:34px;height:34px;border:4px solid #cfe0d3;border-top-color:var(--g);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
@@ -53,33 +53,29 @@ button,select,input{font:inherit}
 @media (max-width:900px){.wrap{flex-direction:column}.set{width:100%;position:static;max-height:none;box-sizing:border-box}.wrap{padding:8px}#pv{width:100%}}
 
 /* ── 報告本體（mm 單位，印出來跟螢幕一樣） ── */
-.ban{height:var(--banH);background:linear-gradient(100deg,#163E30 0 62%,#1f5a3f 62% 100%);color:#fff;display:flex;align-items:center;padding:0 7mm;gap:4mm;flex:none;position:relative;overflow:hidden}
+.ban{height:var(--banH);background:linear-gradient(100deg,#163E30 0 62%,#1f5a3f 62% 100%);color:#fff;display:flex;align-items:center;padding:0 4mm;gap:4mm;flex:none;position:relative;overflow:hidden}
 .ban b{font-size:calc(var(--fs)*1.9);letter-spacing:.06em;font-weight:900}
 .ban i{width:.4mm;height:55%;background:rgba(255,255,255,.5)}
 .ban span{font-size:calc(var(--fs)*1.25);font-weight:700}
 .ban em{margin-left:8mm;font-style:italic;font-weight:900;font-size:calc(var(--fs)*1.5);border-bottom:.8mm solid var(--lime);padding-bottom:.6mm}
 .ban .ball{position:absolute;right:9mm;top:-4mm;width:calc(var(--banH)*1.05);height:calc(var(--banH)*1.05);border-radius:50%;background:radial-gradient(circle at 35% 35%,#e9f78a,#c7e02f)}
-.hd{display:flex;align-items:center;gap:5mm;padding:3mm 7mm 2mm;flex:none}
+.hd{display:flex;align-items:center;gap:5mm;padding:2mm 0 1.2mm;flex:none}
 .hd .tt{flex:1;min-width:0}
-.hd h1{font-size:calc(var(--fs)*3.2);font-weight:900;font-style:italic;line-height:1.05;letter-spacing:.02em}
+.hd h1{font-size:calc(var(--bf)*2.3);font-weight:900;font-style:italic;line-height:1.05;letter-spacing:.02em}
 .hd h1 mark{background:linear-gradient(var(--lime),var(--lime)) no-repeat 0 100%/100% 45%;color:inherit}
-.hd h2{font-size:calc(var(--fs)*1.35);font-weight:800;margin-top:1mm}
-.hd .dt{border-radius:3mm;padding:2.4mm 4mm;min-width:48mm;display:flex;flex-direction:column;gap:.6mm}
-.hd .dt small{font-size:calc(var(--fs)*.95);font-weight:700}
-.hd .dt b{font-size:calc(var(--fs)*1.7);font-weight:900;white-space:nowrap}
+.hd h2{font-size:calc(var(--bf)*1.05);font-weight:800;margin-top:1mm}
+.hd .dt{border-radius:2.5mm;padding:1.2mm 4mm;min-width:48mm;display:flex;flex-direction:column;gap:.6mm}
+.hd .dt small{font-size:calc(var(--bf)*.8);font-weight:700}
+.hd .dt b{font-size:calc(var(--bf)*1.45);font-weight:900;white-space:nowrap}
 .hd .now{background:#eef6ee;border:.4mm solid #cfe5d2}
 .hd .nx{background:#c62828;color:#fff}
-.hd2{display:flex;align-items:center;gap:4mm;padding:2.5mm 7mm 1.5mm;flex:none;font-size:var(--fs);color:var(--mut)}
+.hd2{display:flex;align-items:center;gap:4mm;padding:2mm 0 1.2mm;flex:none;font-size:var(--fs);color:var(--mut)}
 .hd2 b{font-size:calc(var(--fs)*1.3);color:var(--ink)}
-.body{flex:1;min-height:0;display:flex;gap:3mm;padding:0 7mm}
-.side{width:var(--sideW);flex:none;display:flex;flex-direction:column;gap:2.5mm}
-.card{background:#f4f8f3;border-radius:2.5mm;padding:2.5mm 3mm;font-size:calc(var(--fs)*.92);line-height:1.45}
-.card h4{font-size:calc(var(--fs)*1.15);margin-bottom:1.2mm;color:var(--g)}
-.lg{display:flex;align-items:center;gap:2.2mm;margin:1.2mm 0}
-.lg i{width:11mm;height:5mm;border-radius:1.4mm;flex:none}
-.lg b{display:block;font-size:calc(var(--fs)*1.05)}
-.lg small{color:var(--mut);font-size:calc(var(--fs)*.82)}
-.card .nt{color:var(--mut);font-size:calc(var(--fs)*.8);margin-top:1mm}
+.body{flex:1;min-height:0;display:flex;gap:3mm;padding:0}
+.key{flex:none;background:#f4f8f3;border-radius:2mm;padding:1mm 3mm;margin-bottom:1.5mm;font-size:calc(var(--bf)*.74);line-height:1.5}
+.key .k1,.key .k2{display:flex;flex-wrap:wrap;align-items:center;gap:0 4mm}
+.key .kt{color:var(--g);font-weight:900}
+.key .lg{display:inline-flex;align-items:center;gap:1.2mm}.key .lg i{width:7mm;height:calc(var(--bf)*.8);border-radius:1mm}.key .lg small,.key .kd,.key .k2 span{color:#40544a;font-size:1em}
 .tw{flex:1;min-width:0;display:flex;flex-direction:column}
 table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs)}
 .t th{font-weight:700;font-size:calc(var(--fs)*.88);line-height:1.2;padding:.8mm .4mm;text-align:center;vertical-align:bottom}
@@ -96,19 +92,19 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
 .t td.nm{text-align:left;padding-left:1.5mm;font-weight:700;font-size:calc(var(--fs)*1.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t td.nm small{font-weight:500;color:var(--mut);font-size:calc(var(--fs)*.75);margin-left:.8mm}
 .t td.iz{background:#fbfdfb}
-.v{font-weight:700;display:block}
-.pill{display:block;margin:.4mm auto .5mm;width:92%;padding:.35mm 0;border-radius:9mm;font-size:calc(var(--fs)*.66);font-weight:700;line-height:1.15;color:#1d3529;white-space:nowrap}.pill.w{color:#fff}
+.v{font-weight:700;font-size:calc(var(--fs)*1.12);display:block}
+.pill{display:block;margin:.4mm auto .5mm;width:94%;padding:.3mm 0;border-radius:9mm;font-size:calc(var(--fs)*.72);font-weight:700;line-height:1.15;color:#1d3529;white-space:nowrap}.pill.w{color:#fff}
 .nr.tbc{background:#fff3d6;color:#8a6a12}
 .nr{display:inline-block;margin-top:.5mm;font-size:calc(var(--fs)*.66);color:#7a867f;background:#eef0ef;border-radius:1mm;padding:.2mm 1mm}
 .dash{color:#b6bfba}
-.lr{font-size:calc(var(--fs)*.86);line-height:1.25}
+.lr{font-size:calc(var(--fs)*.92);line-height:1.25}
 .lr i{font-style:normal;color:var(--mut);font-size:calc(var(--fs)*.7);margin-right:.5mm}
-.pv1{display:block;font-size:calc(var(--fs)*.62);color:var(--mut);margin-top:.2mm}
-.im{display:block;font-size:calc(var(--fs)*.62);color:#3d5a4c;margin-top:.2mm}
-.lr .pv1{display:inline;margin-left:.6mm}
+.pv1{display:block;white-space:nowrap;letter-spacing:-.02em;font-size:calc(var(--fs)*.64);color:var(--mut);margin-top:.2mm}
+.im{display:block;font-size:calc(var(--fs)*.68);color:#3d5a4c;margin-top:.2mm}
+.lr>div{white-space:nowrap}.lr .pv1{display:inline;margin-left:.4mm;font-size:calc(var(--fs)*.6)}
 .pv1 em{font-style:normal;font-weight:700}.pv1 .up{color:#1e7a4c}.pv1 .dn{color:#c0571d}
 .un{font-size:calc(var(--fs)*.65);color:var(--mut);font-weight:500;margin-left:.3mm}
-.ft{flex:none;display:flex;align-items:center;gap:4mm;background:var(--g);color:#fff;padding:2mm 7mm;margin-top:2mm;font-size:calc(var(--fs)*.95)}
+.ft{flex:none;display:flex;align-items:center;gap:4mm;background:var(--g);color:#fff;padding:1.2mm 4mm;margin-top:1.5mm;font-size:calc(var(--fs)*.95)}
 .ft .tip{background:var(--lime);color:var(--g);font-weight:900;border-radius:2mm;padding:1.2mm 3mm;white-space:nowrap}
 .ft .tx{flex:1;line-height:1.45}
 .ft .tx small{display:block;opacity:.85;font-size:calc(var(--fs)*.74)}
@@ -150,7 +146,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
   .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
   .page:last-child{break-after:auto;page-break-after:auto}
   html.wk .pages{width:100%!important}
-  html.wk .page{zoom:.88;margin:0 auto;break-inside:avoid;page-break-inside:avoid}
+  html.wk .page{zoom:.93;margin:0 auto;break-inside:avoid;page-break-inside:avoid}
 }
 </style>
 <style id="pageCss"></style>
@@ -161,7 +157,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
   <span id="bTitle">團體檢測報告</span>
   <span class="sp"></span>
   <button id="bLang" type="button">简体</button>
-  <button id="bPrint" class="pri" type="button">列印／存成 PDF</button>
+  <button id="bA4" class="pri" type="button">列印 A4</button>
+  <button id="bPrint" class="pri" type="button">列印 A3</button>
 </div>
 <button id="teamSwitch" type="button" aria-controls="set" aria-expanded="false">＋ 篩選與列印設定</button>
 <div class="wrap">
@@ -256,7 +253,9 @@ async function boot() {
   document.getElementById('teamSwitch').onclick = () => { document.body.classList.toggle('showSet'); teamSwitchLabel(); fit(); };
   teamSwitchLabel();
   document.getElementById('bBack').onclick = () => { if (history.length > 1) history.back(); else location.href = 'app/'; };
-  document.getElementById('bPrint').onclick = () => window.print();
+  // 2026-12-30：按哪顆就用哪種紙的版面，不會再把 A3 版面印到 A4 紙上
+  const pr = k => { if (CFG.paper !== k) { CFG.paper = k; save(); render(); } setTimeout(() => window.print(), 60); };
+  document.getElementById('bA4').onclick = () => pr('A4'); document.getElementById('bPrint').onclick = () => pr('A3');
   document.getElementById('bLang').onclick = () => { CFG.lang = CFG.lang === 'zh-Hant' ? 'zh-Hans' : 'zh-Hant'; save(); render(); };
   if (!YJA.token()) return state('<b>請先在 App 登入</b><br>這一頁跟教練 App 用同一份登入，請從 App 的「報告中心」打開。');
   try {
@@ -390,7 +389,10 @@ function cell(p, m, inIntl) {
 }
 
 // ───── 分頁版面 ─────
-const PAPER = { A4: { w: 297, h: 210, fs: 2.55, banH: 11, rowH: 9.2, sideW: 50 }, A3: { w: 420, h: 297, fs: 3.6, banH: 15.5, rowH: 12.6, sideW: 70 } };
+// 2026-12-30：四周留 pad（一般印表機紙邊約 5 mm 印不到，以前貼到紙邊會被裁）；說明欄改到上方，表格用滿整張紙、字放大
+// Safari 列印會自己放大約 1.067 倍、底部又印日期網址 → 寬度縮 .93 就滿版，高度另外留 6%
+const WK = document.documentElement.classList.contains('wk'), HK = WK ? .945 : 1;
+const PAPER = { A4: { w: 297, h: 210 * HK, ph: 210, fs: 3.1, banH: 9.5, rowH: 7, pad: 6 }, A3: { w: 420, h: 297 * HK, ph: 297, fs: 4.4, banH: 13.5, rowH: 10, pad: 7 } };
 function bandLabel(b) { const t = T(); return { U14: t.u14, U16: t.u16, U18: t.u18, '18+': t.a18, '?': t.unk }[b] || ''; }
 function bandName(b) { return b === '?' ? '—' : b; }
 
@@ -401,7 +403,7 @@ function render() {
   renderSet();
   if (!DATA) return;
   const t = T(), P = PAPER[CFG.paper] || PAPER.A3;
-  document.getElementById('pageCss').textContent = `@page{size:${P.w}mm ${P.h}mm;margin:0}`;
+  document.getElementById('pageCss').textContent = `@page{size:${P.w}mm ${P.ph}mm;margin:0}`;
   const ps = players(), keys = selItems(), all = itemList();
   const ims = all.filter(m => keys.indexOf(m.k) >= 0);
   const iz = CFG.intl ? ims.filter(m => m.intl) : [], oz = ims.filter(m => !(CFG.intl && m.intl));
@@ -413,15 +415,16 @@ function render() {
   const rowH = P.rowH * (CFG.prev && CFG.intl ? 1.3 : CFG.prev ? 1.18 : 1) * (fsK < 1 ? .95 : 1);
   const fs = P.fs * fsK;
   // 每頁放幾列：第 1 頁有大標題
-  const headH1 = P.banH + P.h * .14, headH2 = P.banH + P.h * .045, theadH = P.h * .095, footH = P.h * .07;
+  const headH1 = P.banH + P.pad * 2 + P.h * .13, headH2 = P.banH + P.pad * 2 + P.h * .045, theadH = P.h * .095, footH = P.h * .07;
   let cap1 = Math.max(3, Math.floor((P.h - headH1 - theadH - footH) / rowH)), cap2 = Math.max(3, Math.floor((P.h - headH2 - theadH - footH) / rowH));
-  const sig = [CFG.paper, CFG.prev, ncol, CFG.lang, !!CFG.title].join('|');
-  if (CAPS && CAPS.sig === sig) { cap1 = CAPS.c1; cap2 = CAPS.c2; }   // 第二輪：用實際量到的高度
+  const sig = [CFG.paper, CFG.prev, ncol, CFG.lang, !!CFG.title, CFG.names, CFG.intl, ps.map(p => p.id || p.code || p.name).join()].join('|');
+  const M = CAPS && CAPS.sig === sig && CAPS.r1 > 0 && CAPS.hs.length === ps.length ? CAPS : null;   // 第二輪：照每一列實際高度排頁
   const pages = []; let cur = [], cap = cap1;
-  ps.forEach(p => { if (cur.length >= cap) { pages.push(cur); cur = []; cap = cap2; } cur.push(p); });
+  if (M) { let used = 0; ps.forEach((p, i) => { const room = pages.length ? M.r2 : M.r1; if (cur.length && used + M.hs[i] > room) { pages.push(cur); cur = []; used = 0; } cur.push(p); used += M.hs[i]; }); }
+  else ps.forEach(p => { if (cur.length >= cap) { pages.push(cur); cur = []; cap = cap2; } cur.push(p); });
   if (cur.length) pages.push(cur);
   const SB = CFG.stats ? buildStats(ps, ims) : null;
-  const sCap = Math.max(10, Math.floor((P.h - P.banH - P.h * .05 - footH - 8) / (fs * 2.15)));
+  const sCap = Math.max(10, Math.floor((P.h - P.banH - P.pad * 2 - P.h * .05 - footH - 8) / (fs * 2.3)));
   const sPages = []; if (SB) for (let i = 0; i < SB.rows.length; i += sCap) sPages.push(SB.rows.slice(i, i + sCap));
   const statsHTML = sPages.length ? 1 : 0;
   const N = pages.length + sPages.length;
@@ -429,7 +432,7 @@ function render() {
   const sxm = p => p.sx === 'F' ? t.F : p.sx === 'M' ? t.M : '';
   const iconFor = m => m.low ? '⏱' : '';
   const th = m => `<th>${esc(label(m))}<u>${m.k === 'pullUp' ? t.times + '/' + t.secs : esc(unitOf(m))}</u></th>`;
-  const colg = `<colgroup><col style="width:${P.w * .045}mm"><col style="width:${P.w * .085}mm">${ims.map(() => '<col>').join('')}</colgroup>`;
+  const colg = `<colgroup><col style="width:${P.w * .036}mm"><col style="width:${P.w * .07}mm">${ims.map(() => '<col>').join('')}</colgroup>`;
   const thead = `<thead>${iz.length || oz.length ? `<tr class="z"><th colspan="2"></th>${iz.length ? `<th class="zi" colspan="${iz.length}">${t.zoneI}</th>` : ''}${oz.length ? `<th class="zo" colspan="${oz.length}">${t.zoneO}</th>` : ''}</tr>` : ''}
     <tr class="h"><th class="nm" colspan="2">${t.grp}</th>${iz.map(th).join('')}${oz.map(th).join('')}</tr></thead>`;
   const title = esc(CFG.title || '');
@@ -451,13 +454,11 @@ function render() {
       ? `<div class="hd"><div class="tt"><h1>${t.title1}<mark>${t.title2}</mark></h1><h2>${title || t.sub}</h2></div>
           <div class="dt now"><small>📅 ${t.now}</small><b>${esc(dNow)}</b></div>${dNext ? `<div class="dt nx"><small>📅 ${t.next}</small><b>${esc(dNext)}</b></div>` : ''}</div>`
       : `<div class="hd2"><b>${t.title1}${t.title2}${t.contT}</b><span>${esc(dNow)}</span>${title ? `<span>${title}</span>` : ''}</div>`;
-    const side = pi === 0 ? `<div class="side">
-        ${iz.length ? `<div class="card"><h4>📊 ${t.legendT}</h4><div>${t.legendD}</div>
-          ${[0, 1, 2, 3].map(i => `<div class="lg"><i style="background:${TIER_COL[i]}"></i><div><b>${NZ.TIER[CFG.lang][i]}</b><small>${NZ.TIER_RANGE[CFG.lang][i]}</small></div></div>`).join('')}
-          <div class="nt">${NZ.NOTE[CFG.lang]}</div></div>` : ''}
-        <div class="card"><h4>🔍 ${t.howT}</h4><div>⏱ ${t.howTime}</div><div>↑ ${t.howDist}</div>${iz.length ? `<div class="nt">${t.noColor}</div>` : ''}<div><span class="dash">—</span>　${t.howDash}</div>${anyEst ? `<div class="nt">${t.est}</div>` : ''}</div>
-        <div class="card"><h4>🏅 ${t.stepT}</h4>${t.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join('')}</div></div>` : '';
-    return pageWrap(P, fs, rowH, `${top}<div class="body">${side}<div class="tw"><table class="t">${colg}${thead}<tbody>${body}</tbody></table></div></div>`, pi + 1, N, refs);
+    const side = pi === 0 ? `<div class="key">
+        ${iz.length ? `<div class="k1"><b class="kt">${t.legendT}</b>${[0, 1, 2, 3].map(i => `<span class="lg"><i style="background:${TIER_COL[i]}"></i><b>${NZ.TIER[CFG.lang][i]}</b><small>${NZ.TIER_RANGE[CFG.lang][i]}</small></span>`).join('')}<span class="kd">${t.legendD}</span></div>` : ''}
+        <div class="k2"><b class="kt">${t.howT}</b><span>⏱ ${t.howTime}</span><span>↑ ${t.howDist}</span><span><span class="dash">—</span> ${t.howDash}</span>${iz.length ? `<span>${t.noColor}</span>` : ''}${anyEst ? `<span>${t.est}</span>` : ''}</div>
+        <div class="k2"><b class="kt">${t.stepT}</b>${t.steps.map((s, i) => `<span>${i + 1}. ${s}</span>`).join('')}</div></div>` : '';
+    return pageWrap(P, fs, rowH, `${top}${side}<div class="body"><div class="tw"><table class="t">${colg}${thead}<tbody>${body}</tbody></table></div></div>`, pi + 1, N, refs);
   }).join('') + sPages.map((rs, si) => pageWrap(P, fs, rowH, `<div class="hd2"><b>${t.statsT}</b><span>${esc(dNow)}</span></div><div class="body"><div class="tw"><table class="st">${SB.head}<tbody>${rs.join('')}</tbody></table></div></div>`, pages.length + si + 1, N, refs)).join('');
   document.getElementById('pv').innerHTML = `<section id="quickRead"></section><div class="pages" id="pages">${html}</div>`;
   phoneRead(ps, ims, nm);
@@ -465,16 +466,28 @@ function render() {
   // 量實際高度：每頁能放幾列（第 1 頁有大標題）。跟估計不同就再排一次（只會多排一次）
   if (!(CAPS && CAPS.sig === sig)) {
     const meas = pg => { if (!pg) return null; const r = pg.getBoundingClientRect(), k = r.width / pg.offsetWidth || 1, tb = pg.querySelector('.t'), th = pg.querySelector('.t thead'), tr = pg.querySelector('.t tbody tr'), ft = pg.querySelector('.ft');
-      if (!tb || !tr) return null; const room = (ft.getBoundingClientRect().top - th.getBoundingClientRect().bottom) / k - 2; return Math.max(3, Math.floor(room / (tr.getBoundingClientRect().height / k))); };
+      if (!tb || !tr) return null; const room = (ft.getBoundingClientRect().top - th.getBoundingClientRect().bottom) / k - 8; return { room, hs: [...pg.querySelectorAll('.t tbody tr')].map(x => x.getBoundingClientRect().height / k) }; };
     const all = document.querySelectorAll('.page'), c1 = meas(all[0]), c2 = all.length > 1 && all[1].querySelector('.t tbody tr') ? meas(all[1]) : null;
-    const k2 = c2 || (c1 ? c1 + Math.round((headH1 - headH2) / rowH) : cap2);
-    CAPS = { sig, c1: c1 || cap1, c2: k2 };
-    if (CAPS.c1 !== cap1 || CAPS.c2 !== cap2) render();
+    const mm = 96 / 25.4, r1 = c1 ? c1.room : 0, r2 = c2 ? c2.room : r1 + (headH1 - headH2) * mm, hs = []; all.forEach(g => { const m = g.querySelector('.t tbody tr') ? meas(g) : null; if (m) hs.push(...m.hs); });
+    CAPS = { sig, r1, r2, hs };
+    return render();
   }
+  fillRows();
+}
+/** 每頁剩下的高度平均分給每一列（最多加高 35%），不要表格下面空一塊 */
+function fillRows() {
+  document.querySelectorAll('.page').forEach(pg => {
+    const tb = pg.querySelector('.t'), ft = pg.querySelector('.ft'), trs = [...pg.querySelectorAll('.t tbody tr')]; if (!tb || !trs.length) return;
+    const k = pg.getBoundingClientRect().width / pg.offsetWidth || 1, hs = trs.map(x => x.getBoundingClientRect().height / k), sum = hs.reduce((a, b) => a + b, 0);
+    const free = (ft.getBoundingClientRect().top - tb.getBoundingClientRect().bottom) / k - 8; if (free < trs.length) return;
+    const goal = Math.min(sum + free, sum * 1.35); let lo = 0, hi = goal;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (hs.reduce((a, h) => a + Math.max(h, m), 0) > goal) hi = m; else lo = m; }
+    pg.style.setProperty('--rowH', lo + 'px');
+  });
 }
 function pageWrap(P, fs, rowH, inner, i, n, refs) {
   const t = T();
-  return `<section class="page" style="width:${P.w}mm;height:${P.h}mm;--fs:${fs}mm;--rowH:${rowH}mm;--banH:${P.banH}mm;--sideW:${P.sideW}mm">
+  return `<section class="page" style="width:${P.w}mm;height:${P.h}mm;--fs:${fs}mm;--rowH:${rowH}mm;--banH:${P.banH}mm;--pad:${P.pad}mm;--bf:${P.fs}mm">
     <div class="ban"><b>${t.academy}</b><i></i><span>${t.dept}</span><em>${t.slogan}</em><div class="ball"></div></div>
     ${inner}
     <div class="ft"><span class="tip">💡 ${t.tip}</span><div class="tx">${NZ.NOTE[CFG.lang]}${t.foot}${refs ? `<small>${t.refs}${esc(refs)}</small>` : ''}</div><div class="pg">${t.page(i, n)}</div></div></section>`;
